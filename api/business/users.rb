@@ -13,6 +13,8 @@ module Business
       # email = params[:email] 
       # code = params[:code] 
       # roll = [:roll]
+      # add comment erito traga bolsa
+      
       roll = 'user' unless roll
       begin
         user_id = DAO::UserDAO.instance.add(name, phone, email, code, roll)
