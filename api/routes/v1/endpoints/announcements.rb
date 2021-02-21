@@ -33,9 +33,8 @@ module Routes
             requires  :town_id,
                       type: Integer,
                       allow_blank: false
-            requires  :images,
-                      type: Array,
-                      allow_blank: false
+            optional  :images,
+                      type: Array
           end
           post do
             {
@@ -136,9 +135,8 @@ module Routes
             requires :announcement_id,
                      type: Integer,
                      allow_blank: false
-            requires :images,
-                     type: Array,
-                     allow_blank: false
+            optional :images,
+                     type: Array
             requires :name,
                      type: String,
                      allow_blank: false

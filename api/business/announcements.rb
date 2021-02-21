@@ -129,8 +129,10 @@ module Business
 
       DAO::AnnouncementDAO.instance.update(announcement_id, name, price, description, status, category_id, town_id)
       DAO::PictureDAO.instance.delete_all(announcement_id)
-      images.each do |image|
-        DAO::PictureDAO.instance.add(image, announcement_id)
+      if images !=nil
+        images.each do |image|
+          DAO::PictureDAO.instance.add(image, announcement_id)
+        end
       end
     end
 
