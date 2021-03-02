@@ -48,12 +48,42 @@ module Routes
           desc 'show all announcements' do
             detail 'show all announcements'
           end
+          params do
+            optional :text,
+                     type: String,
+                     desc: 'Status',
+                     allow_blank: false
+            optional :status,
+                     type: String,
+                     desc: 'Status',
+                     allow_blank: false
+            optional :min_price,
+                     type: Integer,
+                     desc: 'Minimun price',
+                     allow_blank: false
+            optional :max_price,
+                     type: Integer,
+                     desc: 'Maximun price',
+                     allow_blank: false
+            optional :category_id,
+                     type: Integer,
+                     desc: 'Category id',
+                     allow_blank: false
+            optional :town_id,
+                     type: Integer,
+                     desc: 'Town id',
+                     allow_blank: false
+            optional :user_id,
+                     type: Integer,
+                     desc: 'User id',
+                     allow_blank: false
+          end
           get do
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.show_all_announcements
+              data: Business::Announcements.instance.show_all_announcements(params)
             }
           end
 

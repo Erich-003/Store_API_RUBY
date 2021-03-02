@@ -7,6 +7,6 @@ module Models
   # Route sequel model
   class Category < Sequel::Model(Services[:database][:categories])
     unrestrict_primary_key
-    one_to_many(:announcements)
+    one_to_many :announcements, key: :category_id
   end
 end

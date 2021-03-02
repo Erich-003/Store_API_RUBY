@@ -8,6 +8,6 @@ module Models
   class Town < Sequel::Model(Services[:database][:towns])
     unrestrict_primary_key
     many_to_one(:states)
-    one_to_many(:announcements)
+    one_to_many :announcements, key: :town_id
   end
 end

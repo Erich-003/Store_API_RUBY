@@ -19,8 +19,12 @@ module DAO
       )
     end
 
-    def show_all_announcements
-      model.all
+    def show_all_announcements(options, text)
+      if text
+        return model.where(Sequel.like(:name, "%#{text}") | Sequel.like(:description, "%#{text}")).where(options).order(Sequel.desc(:created_at)).all
+      else
+        return model.where(options).order(Sequel.desc(:created_at)).all
+      end
     end
 
     def search(announcement_id)
