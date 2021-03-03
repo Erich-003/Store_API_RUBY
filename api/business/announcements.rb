@@ -32,27 +32,33 @@ module Business
       r.reject(&:nil?)
     end
 
-    def search(announcement_id)
-      announcement = DAO::AnnouncementDAO.instance.search(announcement_id)
-      raise "El announcemento no existe: #{announcement_id}" unless announcement
-      user = DAO::UserDAO.instance.search(announcement.user_id)
-      images = DAO::PictureDAO.instance.search_by_announcement(announcement_id)
-      pictures = images.map do |image|
-        image.to_hash
+    def search(ad_id)
+      ad = DAO::AnnouncementDAO.instance.search(ad_id)
+      raise "El announcemento no existe: #{ad_id}" unless ad_id
+
+      pictures = ad.pictures.map do |p|
+        p.to_hash
       end
+
       {
-        announcement: {
-          id: announcement.announcement_id,
-          name: announcement.name,
-          price: announcement.price.round(2).to_f,
-          description: announcement.description,
-          status: announcement.status,
-          user_id: announcement.user_id,
-          category_id: announcement.category_id,
-          town_id: announcement.town_id,
+        id: ad.announcement_id,
+        name: ad.name,
+        price: ad.price.round(2).to_f,
+        description: ad.description,
+        status: ad.status,
+        user: {
+          id: ad.user_id,
+          name: ad.user.name
         },
-        images: pictures,
-        user: user.to_hash,
+        category: {
+          id: ad.category_id,
+          name: ad.category.name
+        },
+        town: {
+          id: ad.town_id,
+          name: ad.town.name
+        },
+        pictures: pictures
       }
     end
 

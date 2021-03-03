@@ -91,7 +91,7 @@ module Routes
             detail 'search announcement by id'
           end
           params do
-            requires :announcement_id,
+            requires :ad_id,
                      type: Integer,
                      allow_blank: false
           end
@@ -100,7 +100,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.search(params[:announcement_id])
+              data: Business::Announcements.instance.search(params[:ad_id])
             }
           end
 
