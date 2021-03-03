@@ -29,7 +29,10 @@ module Business
       todos = DAO::AnnouncementDAO.instance.show_all_announcements(options, params[:text])
       r = todos.map do |ad|
         next unless ad.user_id != nil
-        fill_ads(ad)
+        ads = fill_ads(ad)
+        ads[:miniature]=miniature(ad)
+
+        ads
       end
       r.reject(&:nil?)
     end
@@ -38,30 +41,19 @@ module Business
       ad = DAO::AnnouncementDAO.instance.search(ad_id)
       raise "El announcemento no existe: #{ad_id}" unless ad_id
 
-      pictures = ad.pictures.map do |p|
-        p.to_hash
-      end
+      pictures = ad.pictures.map do |p| {base64: p.base64} end
 
-      {
-        id: ad.announcement_id,
-        name: ad.name,
-        price: ad.price.round(2).to_f,
-        description: ad.description,
-        status: ad.status,
-        user: {
-          id: ad.user_id,
-          name: ad.user.name
-        },
-        category: {
-          id: ad.category_id,
-          name: ad.category.name
-        },
-        town: {
-          id: ad.town_id,
-          name: ad.town.name
-        },
-        pictures: pictures
+      user = {
+        id: ad.user_id,
+        name: ad.user.name,
+        phone: ad.user.phone,
+        email: ad.user.email
       }
+      result_ad = fill_ads(ad)
+      result_ad[:contact] = user
+      result_ad[:pictures] = pictures
+      
+      result_ad
     end
 
     def update(params)
@@ -115,21 +107,16 @@ module Business
         price: ad.price.round(2).to_f,
         description: ad.description,
         status: ad.status,
-        user: {
-          id: ad.user_id,
-          name: ad.user.name
-        },
-        category: {
-          id: ad.category_id,
-          name: ad.category.name
-        },
-        town: {
-          id: ad.town_id,
-          name: ad.town.name
-        },
-        miniature: 'aqui va la imagen en miniatura del anuncio, en base64'
+        category_name: ad.category.name,
+        town_name: ad.town.name,
       }
     end
 
+    def miniature(ad)
+      base64 = ad.pictures[0] && ad.pictures[0][:base64]
+      return 'default' unless base64
+      
+      base64
+    end
   end
 end

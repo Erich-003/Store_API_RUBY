@@ -19,6 +19,8 @@ source 'http://rubygems.org' do
   gem 'tzinfo'
   gem 'tzinfo-data'
   gem 'rack-cors'
+  gem 'mini_magick'
+  gem 'base64'
 
   group :development, :test do
     gem 'byebug'
