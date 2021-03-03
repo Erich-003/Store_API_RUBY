@@ -8,7 +8,7 @@ module Routes
       # Endpoints related to charges operations
       class Announcements < Grape::API
         resource :announcements do
-          desc 'Add new announcement' do
+          desc 'Add new ad' do
             detail 'Add new announcement'
           end
           params do
@@ -41,12 +41,12 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.add_announcement(params)
+              data: Business::Announcements.instance.add(params)
             }
           end
 
-          desc 'show all announcements' do
-            detail 'show all announcements'
+          desc 'show all ads' do
+            detail 'show all ads'
           end
           params do
             optional :text,
@@ -83,12 +83,12 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.show_all_announcements(params)
+              data: Business::Announcements.instance.show(params)
             }
           end
 
-          desc 'search announcement by id' do
-            detail 'search announcement by id'
+          desc 'search ad by id' do
+            detail 'search ad by id'
           end
           params do
             requires :ad_id,
@@ -104,65 +104,11 @@ module Routes
             }
           end
 
-          desc 'search announcement by user id' do
-            detail 'search announcement by user id'
+          desc 'Update ad' do
+            detail 'Update ad'
           end
           params do
-            requires :user_id,
-                     type: Integer,
-                     allow_blank: false
-          end
-          get :user do
-            data = Business::Announcements.instance.search_by_user(params[:user_id])
-            {
-              status: 'success',
-              message: 'OK',
-              code: 'OK',
-              data: data
-            }
-          end
-
-          desc 'search announcement by category id' do
-            detail 'search announcement by category id'
-          end
-          params do
-            requires :category_id,
-                     type: Integer,
-                     allow_blank: false
-          end
-          get :category do
-            data = Business::Announcements.instance.search_by_category(params[:category_id])
-            {
-              status: 'success',
-              message: 'OK',
-              code: 'OK',
-              data: data
-            }
-          end
-
-          desc 'search announcement by town id' do
-            detail 'search announcement by town id'
-          end
-          params do
-            requires :town_id,
-                     type: Integer,
-                     allow_blank: false
-          end
-          get :town do
-            data = Business::Announcements.instance.search_by_town(params[:town_id])
-            {
-              status: 'success',
-              message: 'OK',
-              code: 'OK',
-              data: data
-            }
-          end
-
-          desc 'update' do
-            detail 'update'
-          end
-          params do
-            requires :announcement_id,
+            requires :ad_id,
                      type: Integer,
                      allow_blank: false
             optional :images,
@@ -195,11 +141,11 @@ module Routes
             }
           end
 
-          desc 'delete announcement' do
-            detail 'delete announcement'
+          desc 'Delete ad' do
+            detail 'Delete ad'
           end
           params do
-            requires :announcement_id,
+            requires :ad_id,
                      type: Integer,
                      allow_blank: false
           end
@@ -208,7 +154,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.delete(params[:announcement_id])
+              data: Business::Announcements.instance.delete(params[:ad_id])
             }
           end
         end

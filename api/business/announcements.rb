@@ -6,7 +6,7 @@ module Business
   class Announcements
     include Singleton
 
-    def add_announcement(params)
+    def add(params)
       # hay que validar los datos, [security issues]
       name = params[:name]
       price = params[:price]
@@ -23,7 +23,7 @@ module Business
       end
     end
 
-    def show_all_announcements(params)
+    def show(params)
       options = options_from_params(params)  
       
       todos = DAO::AnnouncementDAO.instance.show_all_announcements(options, params[:text])
@@ -65,7 +65,7 @@ module Business
     end
 
     def update(params)
-      announcement_id = params[:announcement_id]
+      ad_id = params[:ad_id]
       images = params[:images]
       name = params[:name] 
       price = params[:price] 
@@ -74,23 +74,23 @@ module Business
       category_id = params[:category_id] 
       town_id = params[:town_id]
       
-      announcement = DAO::AnnouncementDAO.instance.search(announcement_id)
-      raise "El anuncio no existe: #{announcement_id}" unless announcement
+      ad = DAO::AnnouncementDAO.instance.search(ad_id)
+      raise "El anuncio no existe: #{ad_id}" unless ad
 
-      DAO::AnnouncementDAO.instance.update(announcement_id, name, price, description, status, category_id, town_id)
-      DAO::PictureDAO.instance.delete_all(announcement_id)
+      DAO::AnnouncementDAO.instance.update(ad_id, name, price, description, status, category_id, town_id)
+      DAO::PictureDAO.instance.delete_all(ad_id)
       if images !=nil
         images.each do |image|
-          DAO::PictureDAO.instance.add(image, announcement_id)
+          DAO::PictureDAO.instance.add(image, ad_id)
         end
       end
     end
 
-    def delete(announcement_id)
-      announcement = DAO::AnnouncementDAO.instance.search(announcement_id)
-      raise "El announcemento no existe: #{announcement_id}" unless announcement
-      DAO::PictureDAO.instance.delete_all(announcement_id)
-      DAO::AnnouncementDAO.instance.delete(announcement_id)
+    def delete(ad_id)
+      ad = DAO::AnnouncementDAO.instance.search(ad_id)
+      raise "El ad no existe: #{ad_id}" unless ad
+      DAO::PictureDAO.instance.delete_all(ad_id)
+      DAO::AnnouncementDAO.instance.delete(ad_id)
     end
 
     private
@@ -127,6 +127,7 @@ module Business
           id: ad.town_id,
           name: ad.town.name
         },
+        miniature: 'aqui va la imagen en miniatura del anuncio, en base64'
       }
     end
 
