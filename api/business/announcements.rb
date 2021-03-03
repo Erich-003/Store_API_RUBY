@@ -7,6 +7,7 @@ module Business
     include Singleton
 
     def add_announcement(params)
+      # hay que validar los datos, [security issues]
       name = params[:name]
       price = params[:price]
       description = params[:description]
@@ -15,9 +16,10 @@ module Business
       category_id = params[:category_id]
       town_id = params[:town_id]
       images = params[:images]
-      new_announcement_id = DAO::AnnouncementDAO.instance.add(name, price, description, status, user_id, category_id, town_id)
+
+      ad_id = DAO::AnnouncementDAO.instance.add(name, price, description, status, user_id, category_id, town_id)
       images.each do |image|
-        DAO::PictureDAO.instance.add(image, new_announcement_id)
+        DAO::PictureDAO.instance.add(image, ad_id)
       end
     end
 
