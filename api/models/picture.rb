@@ -7,6 +7,6 @@ module Models
   # Route sequel model
   class Picture < Sequel::Model(Services[:database][:pictures])
     unrestrict_primary_key
-    many_to_one(:announcements)
+    many_to_one(:ads)
   end
 end

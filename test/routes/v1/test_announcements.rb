@@ -2,12 +2,12 @@
 
 require './test/test_helper'
 
-class TestAnnouncements < TestRoute
+class Testads < TestRoute
   def setup
     @configuration = ServiceConfig[:configuration]
   end
 
-  def test_add_announcement
+  def test_add_ad
     user_id = add_user_for_testing()
     category_data = {
       name: 'moviles',
@@ -16,7 +16,7 @@ class TestAnnouncements < TestRoute
     post 'api/v1/categories', category_data
     category_id = last_response_json['data']
 
-    announcement_data = {
+    ad_data = {
       name: 'laptop ',
       price: '1111',
       description: 'asd',
@@ -25,55 +25,55 @@ class TestAnnouncements < TestRoute
       category_id: category_id,
       town_id: 1
     }
-    post 'api/v1/announcements', announcement_data
+    post 'api/v1/ads', ad_data
 
     assert_equal 'success', last_response_json['status']
     assert_equal 'OK', last_response_json['message']
   end
 
-  def test_show_all_announcements
+  def test_show_all_ads
     user_id = add_user_for_testing
-    add_announcement_for_testing(user_id)
+    add_ad_for_testing(user_id)
 
-    get 'api/v1/announcements'
+    get 'api/v1/ads'
 
     assert_equal 'success', last_response_json['status']
     assert_equal 'OK', last_response_json['message']
   end
 
-  def test_search_announcement
+  def test_search_ad
     user_id = add_user_for_testing
-    announcement_id = add_announcement_for_testing(user_id)
+    ad_id = add_ad_for_testing(user_id)
 
-    search_announcement_data = {
-      announcement_id: announcement_id
+    search_ad_data = {
+      ad_id: ad_id
     }
-    get 'api/v1/announcements/id',search_announcement_data
+    get 'api/v1/ads/id',search_ad_data
 
     assert_equal 'success', last_response_json['status']
     assert_equal 'OK', last_response_json['message']
   end
 
-  def test_search_announcement_by_category
+  def test_search_ad_by_category
     user_id = add_user_for_testing
-    announcement_id = add_announcement_for_testing(user_id)
+    ad_id = add_ad_for_testing(user_id)
 
-    search_announcement_data = {
+    search_ad_data = {
       category_id: category_id
     }
-    get 'api/v1/announcements/category',search_announcement_data
+    get 'api/v1/ads/category',search_ad_data
 
     assert_equal 'success', last_response_json['status']
     assert_equal 'OK', last_response_json['message']
   end
 
-  def test_update_announcement
+  def test_update_ad
     
     user_id = add_user_for_testing
-    announcement_id = add_announcement_for_testing(user_id)
+    ad_id = add_ad_for_testing(user_id)
 
-    update_announcement_data = {
-      announcement_id: announcement_id,
+    update_ad_data = {
+      ad_id: ad_id,
       name: 'telefono',
       price: '1234',
       description: 'dsa',
@@ -81,20 +81,20 @@ class TestAnnouncements < TestRoute
       category_id: category_id,
       town_id: 1
     }
-    patch 'api/v1/announcements',update_announcement_data
+    patch 'api/v1/ads',update_ad_data
 
     assert_equal 'success', last_response_json['status']
     assert_equal 'OK', last_response_json['message']
   end
 
-  def test_delete_announcement
+  def test_delete_ad
     user_id = add_user_for_testing
-    announcement_id = add_announcement_for_testing(user_id)
+    ad_id = add_ad_for_testing(user_id)
 
-    delete_announcement_data = {
-      announcement_id: announcement_id
+    delete_ad_data = {
+      ad_id: ad_id
     }
-    delete 'api/v1/announcements',delete_announcement_data
+    delete 'api/v1/ads',delete_ad_data
 
     assert_equal 'success', last_response_json['status']
     assert_equal 'OK', last_response_json['message']
@@ -113,7 +113,7 @@ class TestAnnouncements < TestRoute
     last_response_json['data']['user_id']
   end
 
-  def add_announcement_for_testing(user_id)
+  def add_ad_for_testing(user_id)
     
     category_data = {
       name: 'moviles',
@@ -122,7 +122,7 @@ class TestAnnouncements < TestRoute
     post 'api/v1/categories', category_data
     category_id = last_response_json['data']
 
-    announcement_data = {
+    ad_data = {
       name: 'laptop ',
       price: '1111',
       description: 'asd',
@@ -131,7 +131,7 @@ class TestAnnouncements < TestRoute
       category_id: category_id,
       town_id: 1
     }
-    post 'api/v1/announcements', announcement_data
+    post 'api/v1/ads', ad_data
     last_response_json['data']
   end
 end

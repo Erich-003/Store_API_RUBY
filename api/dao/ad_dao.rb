@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require './api/models/announcement'
+require './api/models/ad'
 
 module DAO
   # DAO Class to manage tracks
-  class AnnouncementDAO
+  class AdDAO
     include Singleton
 
     def add(name, price, description, status, user_id, category_id, town_id)
@@ -19,7 +19,7 @@ module DAO
       )
     end
 
-    def show_all_announcements(options, text)
+    def show_all_ads(options, text)
       if text
         return model.where(Sequel.like(:name, "%#{text}") | Sequel.like(:description, "%#{text}")).where(options).order(Sequel.desc(:created_at)).all
       else
@@ -27,26 +27,26 @@ module DAO
       end
     end
 
-    def search(announcement_id)
-      model.find(announcement_id: announcement_id)
+    def search(ad_id)
+      model.find(ad_id: ad_id)
     end
 
-    def update(announcement_id, name, price, description, status, category_id, town_id)
-      model.where(announcement_id: announcement_id).update(name: name, price: price, description: description, status: status, category_id: category_id, town_id: town_id)
+    def update(ad_id, name, price, description, status, category_id, town_id)
+      model.where(ad_id: ad_id).update(name: name, price: price, description: description, status: status, category_id: category_id, town_id: town_id)
     end
 
-    def delete(announcement_id)
-      model.where(announcement_id: announcement_id).delete
+    def delete(ad_id)
+      model.where(ad_id: ad_id).delete
     end
 
-    def delete_all_announcements(user_id)
+    def delete_all_ads(user_id)
       model.where(user_id: user_id).delete
     end
 
     private
 
     def model
-      Models::Announcement
+      Models::Ad
     end
   end
 end

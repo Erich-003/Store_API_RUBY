@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require './api/dao/user_dao'
-require './api/models/announcement'
+require './api/models/ad'
 
 module Business
   class Users
@@ -50,7 +50,7 @@ module Business
       user = DAO::UserDAO.instance.search(user_id)
       raise "El usuario no existe: #{user_id}" unless user
 
-      DAO::AnnouncementDAO.instance.delete_all_announcements(user_id)
+      DAO::AdDAO.instance.delete_all_ads(user_id)
       DAO::UserDAO.instance.delete(user_id)
     end
 

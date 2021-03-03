@@ -1,15 +1,16 @@
 # frozen_string_literal: true
 
-require './api/business/announcements'
+require './api/business/ads'
 
 module Routes
   module V1
     module Endpoints
       # Endpoints related to charges operations
-      class Announcements < Grape::API
-        resource :announcements do
+      class Ads < Grape::API
+        resource :ads do
+
           desc 'Add new ad' do
-            detail 'Add new announcement'
+            detail 'Add new ad'
           end
           params do
             requires :name,
@@ -41,7 +42,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.add(params)
+              data: Business::Ads.instance.add(params)
             }
           end
 
@@ -83,7 +84,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.show(params)
+              data: Business::Ads.instance.show(params)
             }
           end
 
@@ -100,7 +101,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.search(params[:ad_id])
+              data: Business::Ads.instance.search(params[:ad_id])
             }
           end
 
@@ -137,7 +138,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.update(params)
+              data: Business::Ads.instance.update(params)
             }
           end
 
@@ -154,7 +155,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Announcements.instance.delete(params[:ad_id])
+              data: Business::Ads.instance.delete(params[:ad_id])
             }
           end
         end

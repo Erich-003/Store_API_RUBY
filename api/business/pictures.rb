@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require './api/dao/picture_dao'
-require './api/models/announcement'
+require './api/models/ad'
 
 module Business
   class Pictures
@@ -9,16 +9,16 @@ module Business
 
     def add_picture(params)
       base64 = [:base64] 
-      announcement_id = [:announcement_id]
-      announcement = DAO::announcementDAO.instance.search(announcement_id)
-      raise "El announcemento no existe: #{announcement_id}" unless announcement
-      DAO::PictureDAO.instance.add(base64, announcement_id)
+      ad_id = [:ad_id]
+      ad = DAO::AdDAO.instance.search(ad_id)
+      raise "El ado no existe: #{ad_id}" unless ad
+      DAO::PictureDAO.instance.add(base64, ad_id)
     end
 
-    def search_by_announcement(announcement_id)
-      announcement = DAO::announcementDAO.instance.search(announcement_id)
-      raise "El announcemento no existe: #{announcement_id}" unless announcement
-      pictures = DAO::PictureDAO.instance.search_by_announcement(announcement_id)
+    def search_by_ad(ad_id)
+      ad = DAO::AdDAO.instance.search(ad_id)
+      raise "El ado no existe: #{ad_id}" unless ad
+      pictures = DAO::PictureDAO.instance.search_by_ad(ad_id)
       pictures.map do |picture|
         picture.to_hash
       end

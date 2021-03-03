@@ -7,15 +7,15 @@ module DAO
   class PictureDAO
     include Singleton
 
-    def add(base64, announcement_id)
+    def add(base64, ad_id)
         model.insert(
           base64: base64,
-          announcement_id: announcement_id
+          ad_id: ad_id
         )
     end
 
-    def search_by_announcement(announcement_id)
-      model.where(announcement_id: announcement_id).all
+    def search_by_ad(ad_id)
+      model.where(ad_id: ad_id).all
     end
 
     def search(picture_id)
@@ -26,8 +26,8 @@ module DAO
         model.where(picture_id: picture_id).update(base64: base64)
     end
 
-    def delete_all(announcement_id)
-        model.where(announcement_id: announcement_id).delete
+    def delete_all(ad_id)
+        model.where(ad_id: ad_id).delete
     end
 
     private

@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require './api/dao/announcement_dao'
+require './api/dao/ad_dao'
 
 module Business
-  class Announcements
+  class Ads
     include Singleton
 
     def add(params)
@@ -17,7 +17,7 @@ module Business
       town_id = params[:town_id]
       images = params[:images]
 
-      ad_id = DAO::AnnouncementDAO.instance.add(name, price, description, status, user_id, category_id, town_id)
+      ad_id = DAO::AdDAO.instance.add(name, price, description, status, user_id, category_id, town_id)
       images.each do |image|
         DAO::PictureDAO.instance.add(image, ad_id)
       end
@@ -26,7 +26,7 @@ module Business
     def show(params)
       options = options_from_params(params)  
       
-      todos = DAO::AnnouncementDAO.instance.show_all_announcements(options, params[:text])
+      todos = DAO::AdDAO.instance.show_all_ads(options, params[:text])
       r = todos.map do |ad|
         next unless ad.user_id != nil
         ads = fill_ads(ad)
@@ -38,8 +38,8 @@ module Business
     end
 
     def search(ad_id)
-      ad = DAO::AnnouncementDAO.instance.search(ad_id)
-      raise "El announcemento no existe: #{ad_id}" unless ad_id
+      ad = DAO::AdDAO.instance.search(ad_id)
+      raise "El ado no existe: #{ad_id}" unless ad_id
 
       pictures = ad.pictures.map do |p| {base64: p.base64} end
 
@@ -66,10 +66,10 @@ module Business
       category_id = params[:category_id] 
       town_id = params[:town_id]
       
-      ad = DAO::AnnouncementDAO.instance.search(ad_id)
+      ad = DAO::AdDAO.instance.search(ad_id)
       raise "El anuncio no existe: #{ad_id}" unless ad
 
-      DAO::AnnouncementDAO.instance.update(ad_id, name, price, description, status, category_id, town_id)
+      DAO::AdDAO.instance.update(ad_id, name, price, description, status, category_id, town_id)
       DAO::PictureDAO.instance.delete_all(ad_id)
       if images !=nil
         images.each do |image|
@@ -79,10 +79,10 @@ module Business
     end
 
     def delete(ad_id)
-      ad = DAO::AnnouncementDAO.instance.search(ad_id)
+      ad = DAO::AdDAO.instance.search(ad_id)
       raise "El ad no existe: #{ad_id}" unless ad
       DAO::PictureDAO.instance.delete_all(ad_id)
-      DAO::AnnouncementDAO.instance.delete(ad_id)
+      DAO::AdDAO.instance.delete(ad_id)
     end
 
     private
@@ -102,7 +102,7 @@ module Business
 
     def fill_ads(ad)
       {
-        id: ad.announcement_id,
+        id: ad.ad_id,
         name: ad.name,
         price: ad.price.round(2).to_f,
         description: ad.description,

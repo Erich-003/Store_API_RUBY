@@ -15,7 +15,7 @@ module Routes
             requires :base64,
                      type: String,
                      allow_blank: false
-            requires :announcement_id,
+            requires :ad_id,
                      type: Integer,
                      allow_blank: false
           end
@@ -41,7 +41,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Pictures.instance.search_by_announcement(params[:picture_id])
+              data: Business::Pictures.instance.search_by_ad(params[:picture_id])
             }
           end
 

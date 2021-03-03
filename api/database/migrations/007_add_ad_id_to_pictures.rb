@@ -7,7 +7,7 @@ Sequel.migration do
       extension :pg_triggers
   
       alter_table :pictures do
-        add_foreign_key :announcement_id, :announcements
+        add_foreign_key :ad_id, :ads
       end
     end
   end

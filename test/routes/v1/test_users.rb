@@ -80,7 +80,7 @@ class TestUsers < TestRoute
     post 'api/v1/categories', category_data
     category_id = last_response_json['data']
 
-    announcement_data = {
+    ad_data = {
       name: 'laptop ',
       price: '1111',
       description: 'asdf',
@@ -89,7 +89,7 @@ class TestUsers < TestRoute
       category_id: category_id,
       town_id: 1
     }
-    post 'api/v1/announcements', announcement_data
+    post 'api/v1/ads', ad_data
 
     delete_user_data = {
       user_id: user_id

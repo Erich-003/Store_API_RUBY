@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'endpoints/categories'
-require_relative 'endpoints/announcements'
+require_relative 'endpoints/ads'
 require_relative 'endpoints/users'
 require_relative 'endpoints/states'
 require_relative 'endpoints/towns'
@@ -21,7 +21,7 @@ module Routes
       end
 
       mount Endpoints::Categories
-      mount Endpoints::Announcements
+      mount Endpoints::Ads
       mount Endpoints::Users
       mount Endpoints::States
       mount Endpoints::Towns
