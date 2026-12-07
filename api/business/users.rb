@@ -2,70 +2,104 @@
 
 require './api/dao/user_dao'
 require './api/models/ad'
+require './api/utils/jwt_auth'
+require './api/utils/validators'
 
 module Business
   class Users
-    include Singleton
+    def initialize(user_dao = DAO::UserDAO.new)
+      @user_dao = user_dao
+    end
 
-    def add_user(name, phone, email, code, roll)
-      # name = params[:name] 
-      # phone = params[:phone] 
-      # email = params[:email] 
-      # code = params[:code] 
-      # roll = [:roll]
-      # add comment erito traga bolsa
-      
-      roll = 'user' unless roll
-      begin
-        user_id = DAO::UserDAO.instance.add(name, phone, email, code, roll)
-        user = DAO::UserDAO.instance.search(user_id)
-        user.to_hash
-      rescue => exception
-        raise 'el tel ya existe'
+    def add_user(name, phone, email, password, roll = 'user')
+      # Validate input
+      Utils::Validators.validate!(Utils::Validators::UserRegistration, {
+        name: name,
+        phone: phone,
+        email: email,
+        code: password, # reuse validation for password
+        roll: roll
+      })
+
+      user_id = @user_dao.add(name, phone, email, password, roll)
+      user = @user_dao.search(user_id)
+
+      # Generate JWT token
+      token = Utils::JwtAuth.encode(user_id: user.user_id, roll: user.roll)
+
+      user.to_hash.merge(token: token)
+    rescue Sequel::UniqueConstraintViolation => e
+      if e.message.include?('phone')
+        raise ValidationError, 'El teléfono ya está registrado'
+      elsif e.message.include?('email')
+        raise ValidationError, 'El email ya está registrado'
       end
+      raise ValidationError, 'Error de validación: datos duplicados'
     end
 
-    def login(phone, code)
-      # phone = [:phone] 
-      # code = [:code]
-      user = DAO::UserDAO.instance.search_by_phone(phone)
-      raise "El usuario no existe: #{phone}" unless user
-      raise "el codigo es incorrecto: #{code}" unless user.code==code
-      
-      user.to_hash
+    def login(phone, password)
+      Utils::Validators.validate!(Utils::Validators::UserLogin, {
+        phone: phone,
+        code: password
+      })
+
+      user = @user_dao.search_by_phone(phone)
+      raise AuthenticationError, 'Credenciales inválidas' unless user
+      raise AuthenticationError, 'Credenciales inválidas' unless user.verify_password(password)
+
+      token = Utils::JwtAuth.encode(user_id: user.user_id, roll: user.roll)
+      user.to_hash.merge(token: token)
     end
 
-    def update(params)
-      user_id = params[:user_id] 
-      name = params[:name] 
-      phone = params[:phone] 
-      code = params[:code]
-      user = DAO::UserDAO.instance.search(user_id)
-      raise "El usuario no existe: #{user_id}" unless user
+    def update(user_id, name, phone, password = nil)
+      Utils::Validators.validate!(Utils::Validators::UserUpdate, {
+        user_id: user_id,
+        name: name,
+        phone: phone,
+        code: password || 'temp' # password is optional for update
+      })
 
-      DAO::UserDAO.instance.update(user_id, name, phone, code)
+      user = @user_dao.search(user_id)
+      raise NotFoundError, "El usuario no existe: #{user_id}" unless user
+
+      @user_dao.update(user_id, name, phone, password)
+      updated_user = @user_dao.search(user_id)
+      updated_user.to_hash
     end
 
     def delete(user_id)
-      user = DAO::UserDAO.instance.search(user_id)
-      raise "El usuario no existe: #{user_id}" unless user
+      user = @user_dao.search_admin(user_id)
+      raise NotFoundError, "El usuario no existe: #{user_id}" unless user
 
-      DAO::AdDAO.instance.delete_all_ads(user_id)
-      DAO::UserDAO.instance.delete(user_id)
+      DAO::AdDAO.new.delete_all_ads(user_id)
+      @user_dao.delete(user_id)
+      { success: true }
     end
 
     def desactive(user_id)
-      user = DAO::UserDAO.instance.search(user_id)
-      raise "El usuario no existe: #{user_id}" unless user
+      user = @user_dao.search(user_id)
+      raise NotFoundError, "El usuario no existe: #{user_id}" unless user
 
-      DAO::UserDAO.instance.inactive(user_id)
+      @user_dao.inactive(user_id)
+      { success: true }
     end
 
     def active(user_id)
-      user = DAO::UserDAO.instance.search_admin(user_id)
-      raise "El usuario no existe: #{user_id}" unless user
+      user = @user_dao.search_admin(user_id)
+      raise NotFoundError, "El usuario no existe: #{user_id}" unless user
 
-      DAO::UserDAO.instance.active(user_id)
+      @user_dao.active(user_id)
+      { success: true }
     end
+
+    # Find user by ID from token payload (for auth middleware)
+    def find_by_id(user_id)
+      @user_dao.search_admin(user_id)
+    end
+
+    # Custom error classes
+    class ValidationError < StandardError; end
+    class AuthenticationError < StandardError; end
+    class NotFoundError < StandardError; end
   end
 end

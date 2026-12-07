@@ -3,10 +3,8 @@
 require './api/models/ad'
 
 module DAO
-  # DAO Class to manage tracks
+  # DAO Class to manage ads
   class AdDAO
-    include Singleton
-
     def add(name, price, description, status, user_id, category_id, town_id)
       model.insert(
         name: name,
@@ -20,19 +18,39 @@ module DAO
     end
 
     def show_all_ads(options, text)
+      dataset = model.eager(:category, :town, :pictures, user: :ads)
+
       if text
-        return model.where(Sequel.like(:name, "%#{text}") | Sequel.like(:description, "%#{text}")).where(options).order(Sequel.desc(:created_at)).all
-      else
-        return model.where(options).order(Sequel.desc(:created_at)).all
+        dataset = dataset.where(Sequel.like(:name, "%#{text}%") | Sequel.like(:description, "%#{text}%"))
       end
+
+      dataset.where(options).order(Sequel.desc(:created_at)).all
     end
 
     def search(ad_id)
       model.find(ad_id: ad_id)
     end
 
+    def search_with_relations(ad_id)
+      model.eager(:category, :town, :pictures, :user).find(ad_id: ad_id)
+    end
+
+    def search_by_name(name)
+      model.eager(:category, :town, :pictures, :user)
+           .where(Sequel.like(:name, "%#{name}%"))
+           .order(Sequel.desc(:created_at))
+           .all
+    end
+
     def update(ad_id, name, price, description, status, category_id, town_id)
-      model.where(ad_id: ad_id).update(name: name, price: price, description: description, status: status, category_id: category_id, town_id: town_id)
+      model.where(ad_id: ad_id).update(
+        name: name,
+        price: price,
+        description: description,
+        status: status,
+        category_id: category_id,
+        town_id: town_id
+      )
     end
 
     def delete(ad_id)

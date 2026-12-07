@@ -3,18 +3,15 @@
 require './api/models/user'
 
 module DAO
-  # DAO Class to manage tracks
+  # DAO Class to manage users
   class UserDAO
-    include Singleton
-
-    def add(name, phone, email, code, roll)
-      
+    def add(name, phone, email, password, roll)
       model.insert(
         name: name,
         phone: phone,
         email: email,
-        code: code,
-        roll: roll
+        password_hash: BCrypt::Password.create(password, cost: 12),
+        roll: roll || 'user'
       )
     end
 
@@ -23,7 +20,7 @@ module DAO
     end
 
     def search_by_phone(phone)
-      model.find(phone: phone)
+      model.find(phone: phone, active: true)
     end
 
     def search_admin(user_id)
@@ -33,12 +30,15 @@ module DAO
     def inactive(user_id)
       model.where(user_id: user_id, active: true).update(active: false)
     end
+
     def active(user_id)
       model.where(user_id: user_id, active: false).update(active: true)
     end
 
-    def update(user_id, name, phone, code)
-      model.where(user_id: user_id).update(name: name, phone: phone, code: code)
+    def update(user_id, name, phone, password = nil)
+      updates = { name: name, phone: phone }
+      updates[:password_hash] = BCrypt::Password.create(password, cost: 12) if password
+      model.where(user_id: user_id).update(updates)
     end
 
     def delete(user_id)

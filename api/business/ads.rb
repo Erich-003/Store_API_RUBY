@@ -1,47 +1,59 @@
 # frozen_string_literal: true
 
 require './api/dao/ad_dao'
+require './api/dao/picture_dao'
+require './api/utils/validators'
 
 module Business
   class Ads
-    include Singleton
+    def initialize(ad_dao = DAO::AdDAO.new, picture_dao = DAO::PictureDAO.new)
+      @ad_dao = ad_dao
+      @picture_dao = picture_dao
+    end
 
-    def add(params)
-      # hay que validar los datos, [security issues]
-      name = params[:name]
-      price = params[:price]
-      description = params[:description]
-      status = params[:status]
-      user_id = params[:user_id]
-      category_id = params[:category_id]
-      town_id = params[:town_id]
-      images = params[:images]
+    def add(name, price, description, status, user_id, category_id, town_id, images = [])
+      # Validate input
+      Utils::Validators.validate!(Utils::Validators::AdCreate, {
+        name: name,
+        price: price,
+        description: description,
+        status: status,
+        user_id: user_id,
+        category_id: category_id,
+        town_id: town_id,
+        images: images
+      })
 
-      ad_id = DAO::AdDAO.instance.add(name, price, description, status, user_id, category_id, town_id)
-      images.each do |image|
-        DAO::PictureDAO.instance.add(image, ad_id)
+      # Use transaction to ensure atomicity
+      DB.transaction do
+        ad_id = @ad_dao.add(name, price, description, status, user_id, category_id, town_id)
+        images.each do |image|
+          @picture_dao.add(image, ad_id)
+        end
+        ad_id
       end
     end
 
-    def show(params)
-      options = options_from_params(params)  
-      
-      todos = DAO::AdDAO.instance.show_all_ads(options, params[:text])
-      r = todos.map do |ad|
-        next unless ad.user_id != nil
-        ads = fill_ads(ad)
-        ads[:miniature]=miniature(ad)
+    def show(filters = {})
+      # Validate filters
+      validated_filters = Utils::Validators.validate!(Utils::Validators::AdFilters, filters)
 
-        ads
-      end
-      r.reject(&:nil?)
+      # Use eager loading to avoid N+1 queries
+      ads = @ad_dao.show_all_ads(validated_filters, validated_filters[:text])
+
+      ads.map do |ad|
+        next unless ad.user_id
+        fill_ad(ad)
+      end.compact
     end
 
     def search(ad_id)
-      ad = DAO::AdDAO.instance.search(ad_id)
-      raise "El ado no existe: #{ad_id}" unless ad_id
+      Utils::Validators.validate!(Utils::Validators::IdParam, { id: ad_id })
 
-      pictures = ad.pictures.map do |p| {base64: p.base64} end
+      ad = @ad_dao.search_with_relations(ad_id)
+      raise NotFoundError, "El anuncio no existe: #{ad_id}" unless ad
+
+      pictures = ad.pictures.map { |p| { base64: p.base64 } }
 
       user = {
         id: ad.user_id,
@@ -49,74 +61,79 @@ module Business
         phone: ad.user.phone,
         email: ad.user.email
       }
-      result_ad = fill_ads(ad)
-      result_ad[:contact] = user
-      result_ad[:pictures] = pictures
-      
-      result_ad
+
+      fill_ad(ad).merge(contact: user, pictures: pictures, miniature: miniature(ad))
     end
 
-    def update(params)
-      ad_id = params[:ad_id]
-      images = params[:images]
-      name = params[:name] 
-      price = params[:price] 
-      description = params[:description] 
-      status = params[:status] 
-      category_id = params[:category_id] 
-      town_id = params[:town_id]
-      
-      ad = DAO::AdDAO.instance.search(ad_id)
-      raise "El anuncio no existe: #{ad_id}" unless ad
+    def search_by_name(name)
+      Utils::Validators.validate!(Utils::Validators::AdFilters, { text: name })
 
-      DAO::AdDAO.instance.update(ad_id, name, price, description, status, category_id, town_id)
-      DAO::PictureDAO.instance.delete_all(ad_id)
-      if images !=nil
+      ads = @ad_dao.search_by_name(name)
+      raise NotFoundError, "No se encontraron anuncios con ese nombre" if ads.empty?
+
+      ads.map { |ad| fill_ad(ad).merge(miniature: miniature(ad)) }
+    end
+
+    def update(ad_id, name, price, description, status, category_id, town_id, images = [])
+      Utils::Validators.validate!(Utils::Validators::AdUpdate, {
+        ad_id: ad_id,
+        name: name,
+        price: price,
+        description: description,
+        status: status,
+        category_id: category_id,
+        town_id: town_id,
+        images: images
+      })
+
+      ad = @ad_dao.search(ad_id)
+      raise NotFoundError, "El anuncio no existe: #{ad_id}" unless ad
+
+      DB.transaction do
+        @ad_dao.update(ad_id, name, price, description, status, category_id, town_id)
+        @picture_dao.delete_all(ad_id)
         images.each do |image|
-          DAO::PictureDAO.instance.add(image, ad_id)
+          @picture_dao.add(image, ad_id)
         end
       end
+
+      { success: true }
     end
 
     def delete(ad_id)
-      ad = DAO::AdDAO.instance.search(ad_id)
-      raise "El ad no existe: #{ad_id}" unless ad
-      DAO::PictureDAO.instance.delete_all(ad_id)
-      DAO::AdDAO.instance.delete(ad_id)
+      Utils::Validators.validate!(Utils::Validators::IdParam, { id: ad_id })
+
+      ad = @ad_dao.search(ad_id)
+      raise NotFoundError, "El anuncio no existe: #{ad_id}" unless ad
+
+      @picture_dao.delete_all(ad_id)
+      @ad_dao.delete(ad_id)
+      { success: true }
     end
 
     private
 
-    def options_from_params(params)
-      options = {}
-      min_price = params[:min_price] || 0
-      max_price = params[:max_price] || 1000000
-      options[:price]=min_price..max_price
-      options[:status] = params[:status] if params[:status]
-      options[:category_id] = params[:category_id] if params[:category_id]
-      options[:town_id] = params[:town_id] if params[:town_id]
-      options[:user_id] = params[:user_id] if params[:user_id]
-
-      options
-    end
-
-    def fill_ads(ad)
+    def fill_ad(ad)
       {
         id: ad.ad_id,
         name: ad.name,
-        price: ad.price.round(2).to_f,
+        price: ad.price.to_f.round(2),
         description: ad.description,
         status: ad.status,
-        category_name: ad.category.name,
-        town_name: ad.town.name,
+        category_name: ad.category&.name,
+        town_name: ad.town&.name,
       }
     end
 
     def miniature(ad)
-      base64 = ad.pictures[0] && ad.pictures[0][:base64]
-      return 'default' unless base64
-      
-      base64
+      ad.pictures.first&.base64 || 'default'
     end
+
+    # Access Sequel database for transactions
+    def DB
+      @ad_dao.model.db
+    end
+
+    class NotFoundError < StandardError; end
   end
 end

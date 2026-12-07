@@ -1,15 +1,20 @@
 # frozen_string_literal: true
 
-Sequel.seed(:development, :announcemention, :test) do
-    def run
-      db = Services[:database]
-  
-      db[:users].insert(    name: 'Erich',
-                            phone: '55043982',
-                            email: 'erichlopez666@gmail.com',
-                            code: '001',
-                            roll: 'admin') 
+require 'bcrypt'
 
-        
-    end
+Sequel.seed(:development, :test) do
+  def run
+    db = Services[:database]
+
+    password_hash = BCrypt::Password.create('admin123', cost: 12)
+
+    db[:users].insert(
+      name: 'Admin User',
+      phone: '555000111',
+      email: 'admin@example.com',
+      password_hash: password_hash,
+      roll: 'admin',
+      active: true
+    )
   end
+end
