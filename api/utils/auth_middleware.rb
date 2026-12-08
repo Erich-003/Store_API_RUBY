@@ -21,6 +21,11 @@ module Utils
           payload = Utils::JwtAuth.decode(token)
           @current_user = Business::Users.new.find_by_id(payload['user_id'])
           raise Utils::Error::InvalidToken, 'User not found' unless @current_user
+
+          # Check if user is active - a deactivated user should not have access
+          unless @current_user.active
+            raise Utils::Error::InvalidToken, 'Cuenta desactivada'
+          end
         end
 
         # Helper to access current user

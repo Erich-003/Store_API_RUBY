@@ -6,11 +6,11 @@ Sequel.migration do
   up do
     extension :pg_triggers
 
-    # This migration is kept for historical compatibility
-    # The foreign key was already added in 006_add_pictures_table.rb
-    # This up does nothing if column already exists
+    # This migration adds the foreign key and column for ad relationship
+    # If column already exists (from migration 006), this up does nothing
     begin
       alter_table :pictures do
+        add_column :ad_id, Integer
         add_foreign_key :ad_id, :ads, key: :ad_id, on_delete: :cascade
       end
     rescue Sequel::DatabaseError => e
@@ -19,7 +19,8 @@ Sequel.migration do
   end
 
   down do
-    # Remove foreign key and column if it was added by this migration
+    # Revert only changes made by this migration (007)
+    # Remove foreign key first, then drop the column
     begin
       alter_table :pictures do
         drop_foreign_key :ad_id, :ads

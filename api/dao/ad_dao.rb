@@ -20,11 +20,18 @@ module DAO
     def show_all_ads(options, text)
       dataset = model.eager(:category, :town, :pictures, user: :ads)
 
+      # Build search conditions individually, excluding parameters that
+      # don't represent columns in the ads table
       if text
         dataset = dataset.where(Sequel.like(:name, "%#{text}%") | Sequel.like(:description, "%#{text}%"))
       end
 
-      dataset.where(options).order(Sequel.desc(:created_at)).all
+      # Apply individual filter conditions only for actual column names
+      # Filter out :text, :min_price, :max_price from options as they are
+      # not columns - they are handled separately above
+      filtered_options = options.reject { |k, _| %i[text min_price max_price].include?(k) }
+
+      dataset.where(filtered_options).order(Sequel.desc(:created_at)).all
     end
 
     def search(ad_id)

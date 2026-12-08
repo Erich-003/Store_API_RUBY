@@ -12,16 +12,19 @@ module Business
     end
 
     def add_user(name, phone, email, password, roll = 'user')
+      # Force 'user' role for public registration; admin role creation is restricted
+      actual_roll = 'user'
+
       # Validate input
       Utils::Validators.validate!(Utils::Validators::UserRegistration, {
         name: name,
         phone: phone,
         email: email,
-        code: password, # reuse validation for password
-        roll: roll
+        password: password,
+        roll: actual_roll
       })
 
-      user_id = @user_dao.add(name, phone, email, password, roll)
+      user_id = @user_dao.add(name, phone, email, password, actual_roll)
       user = @user_dao.search(user_id)
 
       # Generate JWT token
@@ -40,7 +43,7 @@ module Business
     def login(phone, password)
       Utils::Validators.validate!(Utils::Validators::UserLogin, {
         phone: phone,
-        code: password
+        password: password
       })
 
       user = @user_dao.search_by_phone(phone)
@@ -56,7 +59,7 @@ module Business
         user_id: user_id,
         name: name,
         phone: phone,
-        code: password || 'temp' # password is optional for update
+        password: password || 'temp' # password is optional for update
       })
 
       user = @user_dao.search(user_id)
