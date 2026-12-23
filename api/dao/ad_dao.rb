@@ -20,18 +20,28 @@ module DAO
     def show_all_ads(options, text)
       dataset = model.eager(:category, :town, :pictures, user: :ads)
 
-      # Build search conditions individually, excluding parameters that
-      # don't represent columns in the ads table
-      if text
-        dataset = dataset.where(Sequel.like(:name, "%#{text}%") | Sequel.like(:description, "%#{text}%"))
+      if text && !text.to_s.empty?
+        pattern = "%#{dataset.escape_like(text.to_s)}%"
+        dataset = dataset.where(Sequel.ilike(:name, pattern) | Sequel.ilike(:description, pattern))
       end
 
-      # Apply individual filter conditions only for actual column names
-      # Filter out :text, :min_price, :max_price from options as they are
-      # not columns - they are handled separately above
-      filtered_options = options.reject { |k, _| %i[text min_price max_price].include?(k) }
+      dataset = dataset.where { price >= options[:min_price] } if options[:min_price]
+      dataset = dataset.where { price <= options[:max_price] } if options[:max_price]
 
-      dataset.where(filtered_options).order(Sequel.desc(:created_at)).all
+      filtered_options = options.reject { |k, v| %i[text min_price max_price page per_page].include?(k) || v.nil? }
+
+      dataset = dataset.where(filtered_options) unless filtered_options.empty?
+      dataset = dataset.order(Sequel.desc(:created_at))
+
+      if options[:page] || options[:per_page]
+        page = [options[:page].to_i, 1].max
+        per_page = options[:per_page].to_i
+        per_page = 50 if per_page <= 0
+        per_page = 100 if per_page > 100
+        dataset = dataset.limit(per_page, (page - 1) * per_page)
+      end
+
+      dataset.all
     end
 
     def search(ad_id)
@@ -39,12 +49,13 @@ module DAO
     end
 
     def search_with_relations(ad_id)
-      model.eager(:category, :town, :pictures, :user).find(ad_id: ad_id)
+      model.eager(:category, :town, :pictures, :user).where(ad_id: ad_id).first
     end
 
     def search_by_name(name)
+      pattern = "%#{model.dataset.escape_like(name.to_s)}%"
       model.eager(:category, :town, :pictures, :user)
-           .where(Sequel.like(:name, "%#{name}%"))
+           .where(Sequel.ilike(:name, pattern))
            .order(Sequel.desc(:created_at))
            .all
     end
@@ -66,6 +77,10 @@ module DAO
 
     def delete_all_ads(user_id)
       model.where(user_id: user_id).delete
+    end
+
+    def db
+      model.db
     end
 
     private

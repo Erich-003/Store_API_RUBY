@@ -10,10 +10,14 @@ module Utils
       base.class_eval do
         # Before filter for authenticated routes
         before do
-          # Skip auth for health check and login/register
-          next if request.path.end_with?('/health') ||
-                  request.path.end_with?('/users/login') ||
-                  (request.path.end_with?('/users') && request.request_method == 'POST')
+          path = request.path
+          method = request.request_method
+
+          next if method == 'OPTIONS'
+          next if path.end_with?('/health')
+          next if path.include?('/swagger_doc')
+          next if path.end_with?('/users/login')
+          next if path.end_with?('/users') && method == 'POST'
 
           token = Utils::JwtAuth.extract_token(request.headers['Authorization'])
           raise Utils::Error::MissingToken, 'Authorization header required' unless token
@@ -44,6 +48,12 @@ module Utils
 
           def admin?
             current_user_roll == 'admin'
+          end
+
+          def require_admin!
+            return if admin?
+
+            error!({ status: 'fail', message: 'Solo administradores', code: 'FORBIDDEN' }, 403)
           end
         end
       end

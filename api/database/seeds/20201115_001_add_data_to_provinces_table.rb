@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
-Sequel.seed(:development, :announcemention, :test) do
+Sequel.seed(:development, :test) do
     def run
       db = Services[:database]
+      return if db[:states].count.positive?
+
   
       db[:states].insert(    name: 'PINAR DEL RIO',
                                 code: '21',

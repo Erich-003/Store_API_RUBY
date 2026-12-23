@@ -20,6 +20,16 @@ namespace :db do
     Sequel::Migrator.run(Services[:database], 'api/database/migrations')
   end
 
+  desc 'Rollback the last migration, or STEP migrations when STEP is set'
+  task :rollback do
+    Sequel.extension :migration
+    db = Services[:database]
+    current = db.table_exists?(:schema_info) ? db[:schema_info].get(:version).to_i : 0
+    step = Integer(ENV.fetch('STEP', 1))
+    target = [current - step, 0].max
+    Sequel::Migrator.run(db, 'api/database/migrations', target: target)
+  end
+
   desc 'Run database seeds'
   task :seed, :environment do |_task, args|
     Seeder.run_seeds!(args[:environment])

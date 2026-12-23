@@ -3,141 +3,72 @@
 require './test/test_helper'
 
 class TestUsers < TestRoute
-  def setup
-    @configuration = ServiceConfig[:configuration]
+  def test_add_new_user
+    body = register_user
+    assert_equal 201, last_response.status
+    assert_equal 'success', body['status']
+    assert_equal 'user', body.dig('data', 'roll')
+    refute_nil body.dig('data', 'token')
   end
 
-  def test_add_new_user
-    user_data = {
-      name: 'John Smith',
-      phone: '1111',
-      email: 'johnsmith@gmail.com',
-      code: '1234'
-    }
-    post 'api/v1/users', user_data
-
-    assert_equal 'success', last_response_json['status']
-    assert_equal 'OK', last_response_json['message']
+  def test_public_registration_ignores_admin_role
+    body = register_user(roll: 'admin', phone: '555123457', email: 'role@gmail.com')
+    assert_equal 'user', body.dig('data', 'roll')
   end
 
   def test_login_user
-    user_data = {
-      name: 'John Smith',
-      phone: '1111',
-      email: 'johnsmith@gmail.com',
-      code: '1234'
-    }
-    post 'api/v1/users', user_data
+    register_user
+    body = login_user('555123456', 'secret')
+    assert_equal 'success', body['status']
+    refute_nil body.dig('data', 'token')
+  end
 
-    login_data = {
-      phone: '1111',
-      code: '1234'
-    }
-    post 'api/v1/users/login',login_data
-
-    assert_equal 'success', last_response_json['status']
-    assert_equal 'OK', last_response_json['message']
+  def test_login_rejects_bad_password
+    register_user
+    login_user('555123456', 'wrong-password')
+    assert_equal 401, last_response.status
   end
 
   def test_update_user
-    user_data = {
-      name: 'John Smith',
-      phone: '1111',
-      email: 'johnsmith@gmail.com',
-      code: '1234'
-    }
-    post 'api/v1/users', user_data
-    user_id = last_response_json['data']['user_id']
-
-    update_user_data = {
-      user_id: user_id,
-      name: 'John weith',
-      phone: '1234',
-      email: 'johnsmith@gmail.com',
-      code: '1111'
-    }
-
-    patch 'api/v1/users',update_user_data
-
+    token = user_token_from_registration
+    patch '/api/v1/users', { name: 'John Smith', phone: '555123456' }.to_json, json_headers(token)
+    assert_equal 200, last_response.status
     assert_equal 'success', last_response_json['status']
-    assert_equal 'OK', last_response_json['message']
+  end
+
+  def test_update_user_duplicate_phone
+    register_user(phone: '555123458', email: 'other@gmail.com')
+    token = user_token_from_registration
+    patch '/api/v1/users', { name: 'John Smith', phone: '555123458' }.to_json, json_headers(token)
+    assert_equal 409, last_response.status
   end
 
   def test_delete_user
-    user_data = {
-      name: 'John Smith',
-      phone: '1111',
-      email: 'johnsmith@gmail.com',
-      code: '1234'
-    }
-    post 'api/v1/users', user_data
-    user_id = last_response_json['data']['user_id']
-
-    category_data = {
-      name: 'moviles',
-      parent_id: 0
-    }
-    post 'api/v1/categories', category_data
-    category_id = last_response_json['data']
-
-    ad_data = {
-      name: 'laptop ',
-      price: '1111',
-      description: 'asdf',
-      state: 'asdf',
-      user_id: user_id,
-      category_id: category_id,
-      town_id: 1
-    }
-    post 'api/v1/ads', ad_data
-
-    delete_user_data = {
-      user_id: user_id
-    }
-
-    delete 'api/v1/users',delete_user_data
-
+    body = register_user
+    token = body.dig('data', 'token')
+    user_id = body.dig('data', 'user_id')
+    delete '/api/v1/users', { user_id: user_id }.to_json, json_headers(token)
+    assert_equal 200, last_response.status
     assert_equal 'success', last_response_json['status']
-    assert_equal 'OK', last_response_json['message']
   end
 
-  def test_desactive_user
-    user_data = {
-      name: 'John Smith',
-      phone: '1111',
-      email: 'johnsmith@gmail.com',
-      code: '1234'
-    }
-    post 'api/v1/users', user_data
-    user_id = last_response_json['data']['user_id']
+  def test_deactivate_and_activate_user
+    user_id = register_user.dig('data', 'user_id')
+    token = admin_token
+    patch '/api/v1/users/deactivate', { user_id: user_id }.to_json, json_headers(token)
+    assert_equal 200, last_response.status
 
-    data = {
-      user_id: user_id
-    }
-    patch 'api/v1/users/desactive', data
+    login_user('555123456', 'secret')
+    assert_equal 401, last_response.status
 
-    assert_equal 'success', last_response_json['status']
-    assert_equal 'OK', last_response_json['message']
+    patch '/api/v1/users/activate', { user_id: user_id }.to_json, json_headers(token)
+    assert_equal 200, last_response.status
   end
 
-  def test_active_user
-    user_data = {
-      name: 'John Smith',
-      phone: '1111',
-      email: 'johnsmith@gmail.com',
-      code: '1234'
-    }
-    post 'api/v1/users', user_data
-    user_id = last_response_json['data']['user_id']
-
-    data = {
-      user_id: user_id
-    }
-    patch 'api/v1/users/desactive', data
-
-    patch 'api/v1/users/active', data
-
-    assert_equal 'success', last_response_json['status']
-    assert_equal 'OK', last_response_json['message']
+  def test_non_admin_cannot_deactivate_user
+    user_id = register_user.dig('data', 'user_id')
+    token = last_response_json.dig('data', 'token')
+    patch '/api/v1/users/deactivate', { user_id: user_id }.to_json, json_headers(token)
+    assert_equal 403, last_response.status
   end
 end

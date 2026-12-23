@@ -11,8 +11,7 @@ Sequel.migration do
       String      :name, size: 50, null: false
       String      :phone, unique: true, null: false
       String      :email, unique: true, null: false
-      String      :code, null: false
-      String      :password_hash, null: true
+      String      :password_hash, null: false
       Boolean     :active, default: true
       String      :roll, default: 'user'
 

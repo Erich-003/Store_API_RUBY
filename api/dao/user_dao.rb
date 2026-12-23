@@ -45,6 +45,10 @@ module DAO
       model.where(user_id: user_id).delete
     end
 
+    def db
+      model.db
+    end
+
     private
 
     def model

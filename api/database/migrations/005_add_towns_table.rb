@@ -18,7 +18,11 @@ Sequel.migration do
     end
 
     alter_table(:towns) do
-      add_foreign_key :state_id, :states, key: :state_id, on_delete: :restrict
+      add_foreign_key [:state_id], :states, key: :state_id, on_delete: :restrict
+    end
+
+    alter_table(:ads) do
+      add_foreign_key [:town_id], :towns, key: :town_id, on_delete: :restrict
     end
 
     pgt_updated_at(:towns,
@@ -28,6 +32,9 @@ Sequel.migration do
   end
 
   down do
+    alter_table(:ads) do
+      drop_foreign_key [:town_id]
+    end
     drop_table(:towns)
   end
 end

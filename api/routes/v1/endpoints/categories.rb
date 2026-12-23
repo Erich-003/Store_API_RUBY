@@ -5,27 +5,22 @@ require './api/business/categories'
 module Routes
   module V1
     module Endpoints
-      # Endpoints related to charges operations
       class Categories < Grape::API
         resource :categories do
-
           desc 'Add new category' do
-            detail 'Add new category'
+            detail 'Add new category (admin only)'
           end
           params do
-            requires :name,
-                     type: String,
-                     allow_blank: false
-            requires :parent_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :name, type: String, allow_blank: false
+            requires :parent_id, type: Integer, allow_blank: false
           end
           post do
+            require_admin!
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Categories.instance.add_category(params[:name], params[:parent_id])
+              data: Business::Categories.new.add_category(params[:name], params[:parent_id])
             }
           end
 
@@ -37,7 +32,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Categories.instance.show_all_categories
+              data: Business::Categories.new.show_all_categories
             }
           end
 
@@ -45,16 +40,14 @@ module Routes
             detail 'Search category'
           end
           params do
-            requires :category_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :category_id, type: Integer, allow_blank: false
           end
           get do
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Categories.instance.search(params[:category_id])
+              data: Business::Categories.new.search(params[:category_id])
             }
           end
 
@@ -62,67 +55,62 @@ module Routes
             detail 'Search subcategory'
           end
           params do
-            requires :category_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :category_id, type: Integer, allow_blank: false
           end
           get :sub do
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Categories.instance.search_subcategory(params[:category_id])
+              data: Business::Categories.new.search_subcategory(params[:category_id])
             }
           end
 
           desc 'desactive category' do
-            detail 'desactive category'
+            detail 'desactive category (admin only)'
           end
           params do
-            requires :category_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :category_id, type: Integer, allow_blank: false
           end
           patch :desactive do
+            require_admin!
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Categories.instance.desactive(params[:category_id])
+              data: Business::Categories.new.desactive(params[:category_id])
             }
           end
 
           desc 'active category' do
-            detail 'active category'
+            detail 'active category (admin only)'
           end
           params do
-            requires :category_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :category_id, type: Integer, allow_blank: false
           end
           patch :active do
+            require_admin!
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Categories.instance.active(params[:category_id])
+              data: Business::Categories.new.active(params[:category_id])
             }
           end
 
           desc 'delete category' do
-            detail 'delete category'
+            detail 'delete category (admin only)'
           end
           params do
-            requires :category_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :category_id, type: Integer, allow_blank: false
           end
           delete do
+            require_admin!
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Categories.instance.delete(params[:category_id])
+              data: Business::Categories.new.delete(params[:category_id])
             }
           end
         end

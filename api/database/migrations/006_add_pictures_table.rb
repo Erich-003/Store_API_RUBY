@@ -16,7 +16,7 @@ Sequel.migration do
     end
 
     alter_table(:pictures) do
-      add_foreign_key :ad_id, :ads, key: :ad_id, on_delete: :cascade
+      add_foreign_key [:ad_id], :ads, key: :ad_id, on_delete: :cascade
     end
 
     pgt_updated_at(:pictures,

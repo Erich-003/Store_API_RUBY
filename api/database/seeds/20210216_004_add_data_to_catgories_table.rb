@@ -3,13 +3,18 @@
 Sequel.seed(:development, :test) do
   def run
     db = Services[:database]
+    return if db[:categories].count.positive?
 
-    db[:categories].insert(name: 'Computadoras', parent_id: 0, active: true)
-    db[:categories].insert(name: 'Teléfonos', parent_id: 0, active: true)
-    db[:categories].insert(name: 'Electrodomésticos', parent_id: 0, active: true)
-    db[:categories].insert(name: 'Arte y artesanías', parent_id: 0, active: true)
-    db[:categories].insert(name: 'Belleza y cuidado personal', parent_id: 0, active: true)
-    db[:categories].insert(name: 'Libros', parent_id: 0, active: true)
-    db[:categories].insert(name: 'Servicios', parent_id: 0, active: true)
+    [
+      'Computadoras',
+      'Teléfonos',
+      'Electrodomésticos',
+      'Arte y artesanías',
+      'Belleza y cuidado personal',
+      'Libros',
+      'Servicios'
+    ].each do |name|
+      db[:categories].insert(name: name, parent_id: nil, active: true)
+    end
   end
 end

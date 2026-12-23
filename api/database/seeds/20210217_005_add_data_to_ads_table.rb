@@ -1,8 +1,13 @@
 # frozen_string_literal: true
 
-Sequel.seed(:development, :production, :test) do
+Sequel.seed(:development, :test) do
     def run
       db = Services[:database]
+      return if db[:ads].count.positive?
+      return if db[:users].where(user_id: 1).count.zero?
+      return if db[:categories].where(category_id: 1).count.zero?
+      return if db[:towns].where(town_id: 1).count.zero?
+
   
       db[:ads].insert(    name: 'laptop',
                             price: '20',
