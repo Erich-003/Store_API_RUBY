@@ -52,6 +52,7 @@ module Routes
             optional :max_price, type: BigDecimal, desc: 'Maximum price'
             optional :category_id, type: Integer, desc: 'Category ID'
             optional :town_id, type: Integer, desc: 'Town ID'
+            optional :state_id, type: Integer, desc: 'Province ID'
             optional :user_id, type: Integer, desc: 'User ID (admin only)'
             optional :page, type: Integer, desc: 'Page number'
             optional :per_page, type: Integer, desc: 'Results per page'

@@ -50,6 +50,32 @@ class TestAds < TestRoute
     refute_empty last_response_json['data']
   end
 
+  def test_empty_ad_create_returns_validation_error
+    post '/api/v1/ads', {}.to_json, json_headers(@token)
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+  end
+
+  def test_empty_ad_update_returns_validation_error
+    ad_id = create_ad
+    patch "/api/v1/ads/#{ad_id}", {}.to_json, json_headers(@token)
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+  end
+
+  def test_filter_ads_by_province
+    other_town = database[:towns].exclude(state_id: database[:towns].where(town_id: @town_id).get(:state_id)).first
+    local_id = create_ad(name: 'anuncio provincia local')
+    other_id = create_ad(name: 'anuncio otra provincia', town_id: other_town[:town_id])
+    state_id = database[:towns].where(town_id: @town_id).get(:state_id)
+
+    get '/api/v1/ads', { state_id: state_id }, json_headers(@token)
+    assert_equal 200, last_response.status
+    ids = last_response_json['data'].map { |ad| ad['id'] }
+    assert_includes ids, local_id
+    refute_includes ids, other_id
+  end
+
   def test_update_ad_without_images_keeps_pictures
     ad_id = create_ad(images: [TEST_PNG_BASE64])
     patch "/api/v1/ads/#{ad_id}", ad_payload(name: 'laptop nueva').to_json, json_headers(@token)

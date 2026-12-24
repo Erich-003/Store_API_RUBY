@@ -11,6 +11,45 @@ class TestUsers < TestRoute
     refute_nil body.dig('data', 'token')
   end
 
+  def test_empty_registration_returns_validation_error
+    post '/api/v1/users', {}.to_json, json_headers
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+    refute_equal 'INTERNAL_ERROR', last_response_json['code']
+    refute_includes last_response.body, 'Error interno del servidor'
+  end
+
+  def test_blank_registration_returns_validation_error
+    post '/api/v1/users', { name: '', phone: '', email: '', password: '' }.to_json, json_headers
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+  end
+
+  def test_invalid_registration_returns_validation_error
+    register_user(name: 'A', phone: '1', email: 'bad', password: 'x')
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+  end
+
+  def test_invalid_json_registration_returns_validation_error
+    post '/api/v1/users', '{', json_headers
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+  end
+
+  def test_empty_login_returns_validation_error
+    post '/api/v1/users/login', {}.to_json, json_headers
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+  end
+
+  def test_empty_profile_update_returns_validation_error
+    token = user_token_from_registration
+    patch '/api/v1/users', {}.to_json, json_headers(token)
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+  end
+
   def test_public_registration_rejects_admin_role
     register_user(roll: 'admin', phone: '555123457', email: 'role@gmail.com')
     assert_equal 400, last_response.status

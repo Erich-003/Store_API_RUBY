@@ -29,9 +29,13 @@ module DAO
       dataset = dataset.where { price >= options[:min_price] } if options[:min_price]
       dataset = dataset.where { price <= options[:max_price] } if options[:max_price]
 
-      filtered_options = options.reject { |k, v| %i[text min_price max_price page per_page].include?(k) || v.nil? }
+      filtered_options = options.reject { |k, v| %i[text min_price max_price page per_page state_id].include?(k) || v.nil? }
 
       dataset = dataset.where(filtered_options) unless filtered_options.empty?
+      if options[:state_id]
+        province_towns = db[:towns].where(state_id: options[:state_id]).select(:town_id)
+        dataset = dataset.where(Sequel[:ads][:town_id] => province_towns)
+      end
       dataset = dataset.order(Sequel.desc(:created_at))
 
       if options[:page] || options[:per_page]

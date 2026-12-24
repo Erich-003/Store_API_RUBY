@@ -55,6 +55,7 @@ module Utils
       optional(:max_price).maybe(:decimal, gteq?: 0, lteq?: MAX_PRICE)
       optional(:category_id).maybe(:integer, gt?: 0)
       optional(:town_id).maybe(:integer, gt?: 0)
+      optional(:state_id).maybe(:integer, gt?: 0)
       optional(:user_id).maybe(:integer, gt?: 0)
       optional(:page).maybe(:integer, gt?: 0)
       optional(:per_page).maybe(:integer, gt?: 0, lteq?: MAX_PER_PAGE)

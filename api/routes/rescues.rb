@@ -29,6 +29,16 @@ module Rescues
         error!({ status: 'fail', message: e.message, code: 'VALIDATION_ERROR' }, 400)
       end
 
+      # Grape raises these for missing params and invalid JSON. The StandardError
+      # handler below would otherwise turn them into HTTP 500.
+      rescue_from Grape::Exceptions::ValidationErrors do |e|
+        error!({ status: 'fail', message: e.message, code: 'VALIDATION_ERROR' }, 400)
+      end
+
+      rescue_from Grape::Exceptions::InvalidMessageBody do |e|
+        error!({ status: 'fail', message: e.message, code: 'VALIDATION_ERROR' }, 400)
+      end
+
       rescue_from Business::Users::ValidationError do |e|
         error!({ status: 'fail', message: e.message, code: 'VALIDATION_ERROR' }, 400)
       end

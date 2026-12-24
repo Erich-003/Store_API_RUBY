@@ -26,6 +26,14 @@ class TestPublicCatalog < TestRoute
     assert prices.all? { |price| price >= 35 && price <= 45 }
     assert_includes last_response_json['data'].map { |ad| ad['id'] }, ad_id
 
+    other_town = database[:towns].exclude(state_id: @state_id).first
+    other_id = create_owner_ad(name: 'otra provincia publica', town_id: other_town[:town_id])
+    get '/api/v1/ads', { state_id: @state_id }
+    assert_equal 200, last_response.status
+    province_ids = last_response_json['data'].map { |ad| ad['id'] }
+    assert_includes province_ids, ad_id
+    refute_includes province_ids, other_id
+
     get '/api/v1/ads/search', { name: 'catalogo' }
     assert_equal 200, last_response.status
     assert_includes last_response_json['data'].map { |ad| ad['name'] }, 'catalogo publico'
