@@ -20,11 +20,10 @@ Sequel.migration do
       DateTime :updated_at, default: Sequel.function(:NOW)
     end
 
-    # Foreign keys (Sequel doesn't add them with foreign_key: true in create_table)
+    # categories (003) and towns (005) do not exist yet, so only the users FK
+    # can be added here. The remaining FKs are added in those migrations.
     alter_table(:ads) do
-      add_foreign_key :user_id, :users, key: :user_id, on_delete: :cascade
-      add_foreign_key :category_id, :categories, key: :category_id, on_delete: :restrict
-      add_foreign_key :town_id, :towns, key: :town_id, on_delete: :restrict
+      add_foreign_key [:user_id], :users, key: :user_id, on_delete: :cascade
     end
 
     pgt_updated_at(:ads,

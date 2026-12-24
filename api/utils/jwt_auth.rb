@@ -6,13 +6,16 @@ require_relative 'config'
 module Utils
   # JWT Authentication utility
   class JwtAuth
-    ALGORITHM = 'HS256'.freeze
+    ALGORITHM = 'HS256'
     TOKEN_EXPIRY = 24 * 60 * 60 # 24 hours
 
     class << self
       def secret_key
         config = Config.load_config
-        config['JWT_SECRET'] || raise('JWT_SECRET not configured')
+        secret = config['JWT_SECRET']
+        raise('JWT_SECRET not configured') if secret.nil? || secret.strip.empty?
+
+        secret
       end
 
       def encode(payload)
@@ -26,8 +29,8 @@ module Utils
         decoded[0] # payload
       rescue JWT::ExpiredSignature
         raise Error::TokenExpired, 'Token has expired'
-      rescue JWT::DecodeError => e
-        raise Error::InvalidToken, "Invalid token: #{e.message}"
+      rescue JWT::DecodeError
+        raise Error::InvalidToken, 'Invalid token'
       end
 
       def auth_header(token)
@@ -36,7 +39,9 @@ module Utils
 
       def extract_token(auth_header)
         return nil unless auth_header
-        auth_header.gsub('Bearer ', '')
+
+        match = auth_header.to_s.match(/\ABearer\s+(\S+)\z/i)
+        match && match[1]
       end
     end
   end

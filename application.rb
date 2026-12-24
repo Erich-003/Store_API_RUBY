@@ -1,14 +1,18 @@
 # frozen_string_literal: true
 
+require 'active_support'
+require 'active_support/deprecator'
 require 'grape'
 require 'bcrypt'
 require 'logger'
 require 'json'
+require 'time'
 
 # Load utils
 require_relative './api/utils/config'
 require_relative './api/utils/jwt_auth'
 require_relative './api/utils/validators'
+require_relative './api/utils/image_validator'
 require_relative './api/utils/auth_middleware'
 
 # Load tasks/services
@@ -42,3 +46,6 @@ module API
     mount Routes::V1::API
   end
 end
+
+# Fail closed at boot when the signing secret is missing.
+Utils::JwtAuth.secret_key

@@ -3,6 +3,7 @@
 require 'dry-container'
 require 'sequel'
 require 'bcrypt'
+require 'logger'
 require_relative 'service_config'
 
 # Maintains the services in memory or creates them accordingly
@@ -11,6 +12,10 @@ class Services
 
   register :database, memoize: true do
     configuration = ServiceConfig[:configuration]
+
+    required = %w[DB_HOST DB_DATABASE DB_USER DB_PASSWORD]
+    missing = required.select { |key| configuration[key].to_s.strip.empty? }
+    raise "Missing database configuration: #{missing.join(', ')}" unless missing.empty?
 
     Sequel.connect(
       adapter: 'postgres',
@@ -22,9 +27,7 @@ class Services
       pool_timeout: Integer(configuration['DB_POOL_TIMEOUT'] || 10),
       connect_timeout: Integer(configuration['DB_CONNECT_TIMEOUT'] || 5),
       encoding: 'utf8',
-      # Enable prepared statements for security/performance
       use_iso_date_format: true,
-      # Log queries in development
       logger: configuration['DB_LOG_QUERIES'] == 'true' ? Logger.new($stdout) : nil
     )
   end
@@ -32,21 +35,4 @@ class Services
   register :bcrypt, memoize: true do
     BCrypt
   end
-
-  # :nocov:
-  register :uuid_generator, memoize: true do
-    UUIDGenerator.instance
-  end
-
-  register :locations_client, memoize: true do
-    configuration = ServiceConfig[:configuration]
-    LocationsClient.new(configuration['LOCATIONS_SERVICE_URL'])
-  end
-
-  register :pubsub_client, memoize: true do
-    Google::Cloud::PubSub.new
-  end
-  # :nocov:
 end
-
-# ServicesContainer = Dry::AutoInject(Services)  # Removed: dry-auto_inject not needed

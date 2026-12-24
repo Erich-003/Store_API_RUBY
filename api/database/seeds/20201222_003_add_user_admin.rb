@@ -2,9 +2,11 @@
 
 require 'bcrypt'
 
+# Local bootstrap admin. Limited to development and test.
 Sequel.seed(:development, :test) do
   def run
     db = Services[:database]
+    return if db[:users].where(phone: '555000111').count.positive?
 
     password_hash = BCrypt::Password.create('admin123', cost: 12)
 

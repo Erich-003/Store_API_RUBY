@@ -17,16 +17,15 @@ module Routes
             requires :phone, type: String, desc: 'User phone number', allow_blank: false
             requires :email, type: String, desc: 'User email', allow_blank: false
             requires :password, type: String, desc: 'User password (min 4 chars)', allow_blank: false
-            optional :roll, type: String, desc: 'User role (user/admin)', values: %w[user admin]
           end
           post do
+            reject_privilege_fields!(:roll, :role, :user_id, :active, :password_hash)
             business = Business::Users.new
             result = business.add_user(
               params[:name],
               params[:phone],
               params[:email],
-              params[:password],
-              params[:roll]
+              params[:password]
             )
             {
               status: 'success',
@@ -34,8 +33,6 @@ module Routes
               code: 'OK',
               data: result
             }
-          rescue Business::Users::ValidationError => e
-            error!({ status: 'fail', message: e.message, code: 'VALIDATION_ERROR' }, 400)
           end
 
           desc 'Login user' do
@@ -54,8 +51,6 @@ module Routes
               code: 'OK',
               data: result
             }
-          rescue Business::Users::AuthenticationError => e
-            error!({ status: 'fail', message: e.message, code: 'UNAUTHORIZED' }, 401)
           end
 
           desc 'Update user profile' do
@@ -67,7 +62,7 @@ module Routes
             optional :password, type: String, desc: 'New password (optional)', allow_blank: false
           end
           patch do
-            # Use current_user from auth middleware
+            reject_privilege_fields!(:roll, :role, :user_id, :active, :password_hash, :email)
             business = Business::Users.new
             result = business.update(
               current_user_id,
@@ -81,23 +76,16 @@ module Routes
               code: 'OK',
               data: result
             }
-          rescue Business::Users::ValidationError => e
-            error!({ status: 'fail', message: e.message, code: 'VALIDATION_ERROR' }, 400)
-          rescue Business::Users::NotFoundError => e
-            error!({ status: 'fail', message: e.message, code: 'NOT_FOUND' }, 404)
           end
 
           desc 'Delete user' do
-            detail 'Delete user (admin only or own account)'
+            detail 'Delete own account, or any account when admin'
           end
           params do
             requires :user_id, type: Integer, desc: 'User ID to delete', allow_blank: false
           end
           delete do
-            # Check authorization: admin or own account
-            unless admin? || current_user_id == params[:user_id]
-              error!({ status: 'fail', message: 'No autorizado', code: 'FORBIDDEN' }, 403)
-            end
+            require_owner_or_admin!(params[:user_id])
 
             business = Business::Users.new
             result = business.delete(params[:user_id])
@@ -107,8 +95,6 @@ module Routes
               code: 'OK',
               data: result
             }
-          rescue Business::Users::NotFoundError => e
-            error!({ status: 'fail', message: e.message, code: 'NOT_FOUND' }, 404)
           end
 
           desc 'Deactivate user' do
@@ -118,9 +104,7 @@ module Routes
             requires :user_id, type: Integer, desc: 'User ID to deactivate', allow_blank: false
           end
           patch :deactivate do
-            unless admin?
-              error!({ status: 'fail', message: 'Solo administradores', code: 'FORBIDDEN' }, 403)
-            end
+            require_admin!
 
             business = Business::Users.new
             result = business.desactive(params[:user_id])
@@ -130,8 +114,6 @@ module Routes
               code: 'OK',
               data: result
             }
-          rescue Business::Users::NotFoundError => e
-            error!({ status: 'fail', message: e.message, code: 'NOT_FOUND' }, 404)
           end
 
           desc 'Activate user' do
@@ -141,9 +123,7 @@ module Routes
             requires :user_id, type: Integer, desc: 'User ID to activate', allow_blank: false
           end
           patch :activate do
-            unless admin?
-              error!({ status: 'fail', message: 'Solo administradores', code: 'FORBIDDEN' }, 403)
-            end
+            require_admin!
 
             business = Business::Users.new
             result = business.active(params[:user_id])
@@ -153,8 +133,6 @@ module Routes
               code: 'OK',
               data: result
             }
-          rescue Business::Users::NotFoundError => e
-            error!({ status: 'fail', message: e.message, code: 'NOT_FOUND' }, 404)
           end
         end
       end

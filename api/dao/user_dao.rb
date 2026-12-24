@@ -5,13 +5,13 @@ require './api/models/user'
 module DAO
   # DAO Class to manage users
   class UserDAO
-    def add(name, phone, email, password, roll)
+    def add(name, phone, email, password, _roll = 'user')
       model.insert(
         name: name,
         phone: phone,
         email: email,
         password_hash: BCrypt::Password.create(password, cost: 12),
-        roll: roll || 'user'
+        roll: 'user'
       )
     end
 
@@ -43,6 +43,10 @@ module DAO
 
     def delete(user_id)
       model.where(user_id: user_id).delete
+    end
+
+    def db
+      model.db
     end
 
     private
