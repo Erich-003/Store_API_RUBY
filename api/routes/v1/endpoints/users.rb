@@ -79,13 +79,13 @@ module Routes
           end
 
           desc 'Delete user' do
-            detail 'Delete user (admin only)'
+            detail 'Delete own account, or any account when admin'
           end
           params do
             requires :user_id, type: Integer, desc: 'User ID to delete', allow_blank: false
           end
           delete do
-            require_admin!
+            require_owner_or_admin!(params[:user_id])
 
             business = Business::Users.new
             result = business.delete(params[:user_id])

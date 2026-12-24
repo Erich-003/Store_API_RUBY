@@ -51,13 +51,22 @@ class TestUsers < TestRoute
     assert_equal 409, last_response.status
   end
 
-  def test_non_admin_cannot_delete_user
+  def test_user_can_delete_own_account
     body = register_user
     token = body.dig('data', 'token')
     user_id = body.dig('data', 'user_id')
     delete '/api/v1/users', { user_id: user_id }.to_json, json_headers(token)
+    assert_equal 200, last_response.status
+    assert_equal 'success', last_response_json['status']
+    assert_nil database[:users].where(user_id: user_id).first
+  end
+
+  def test_non_admin_cannot_delete_another_user
+    victim_id = register_user.dig('data', 'user_id')
+    other = register_user(phone: '555123460', email: 'deleter@gmail.com')
+    delete '/api/v1/users', { user_id: victim_id }.to_json, json_headers(other.dig('data', 'token'))
     assert_equal 403, last_response.status
-    refute_nil database[:users].where(user_id: user_id).first
+    refute_nil database[:users].where(user_id: victim_id).first
   end
 
   def test_admin_can_delete_user
