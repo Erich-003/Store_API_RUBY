@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require './api/dao/category_dao'
+require './api/utils/validators'
 
 module Business
   class Categories
@@ -25,6 +26,7 @@ module Business
     end
 
     def search(category_id)
+      Utils::Validators.validate_id!(category_id)
       category = @category_dao.search(category_id)
       raise NotFoundError, "La categoria no existe: #{category_id}" unless category
 
@@ -32,6 +34,7 @@ module Business
     end
 
     def search_subcategory(category_id)
+      Utils::Validators.validate_id!(category_id)
       category = @category_dao.search(category_id)
       raise NotFoundError, "La categoria no existe: #{category_id}" unless category
 
@@ -39,6 +42,7 @@ module Business
     end
 
     def desactive(category_id)
+      Utils::Validators.validate_id!(category_id)
       category = @category_dao.search(category_id)
       raise NotFoundError, "La categoria no existe: #{category_id}" unless category
 
@@ -46,6 +50,7 @@ module Business
     end
 
     def active(category_id)
+      Utils::Validators.validate_id!(category_id)
       category = @category_dao.search_admin(category_id)
       raise NotFoundError, "La categoria no existe: #{category_id}" unless category
 
@@ -53,6 +58,7 @@ module Business
     end
 
     def delete(category_id)
+      Utils::Validators.validate_id!(category_id)
       category = @category_dao.search_admin(category_id)
       raise NotFoundError, "La categoria no existe: #{category_id}" unless category
 

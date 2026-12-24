@@ -23,6 +23,7 @@ module Routes
             requires :ad_id, type: Integer, allow_blank: false
           end
           post do
+            reject_privilege_fields!(:user_id, :roll, :role)
             business = Business::Pictures.new
             authorize_ad_owner!(business.ad_by_id(params[:ad_id]))
             {
@@ -69,6 +70,7 @@ module Routes
             requires :base64, type: String, allow_blank: false
           end
           patch do
+            reject_privilege_fields!(:user_id, :ad_id, :roll, :role)
             business = Business::Pictures.new
             authorize_ad_owner!(business.ad_for_picture(params[:picture_id]))
             {

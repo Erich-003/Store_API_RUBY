@@ -31,6 +31,7 @@ module Business
     end
 
     def search_by_ad(ad_id)
+      Utils::Validators.validate_id!(ad_id)
       ad = @ad_dao.search(ad_id)
       raise NotFoundError, "El anuncio no existe: #{ad_id}" unless ad
 
@@ -38,6 +39,7 @@ module Business
     end
 
     def search(picture_id)
+      Utils::Validators.validate_id!(picture_id)
       picture = @picture_dao.search(picture_id)
       raise NotFoundError, "La imagen no existe: #{picture_id}" unless picture
 
@@ -58,6 +60,7 @@ module Business
     end
 
     def ad_for_picture(picture_id)
+      Utils::Validators.validate_id!(picture_id)
       picture = @picture_dao.search(picture_id)
       raise NotFoundError, "La imagen no existe: #{picture_id}" unless picture
 
@@ -68,6 +71,7 @@ module Business
     end
 
     def ad_by_id(ad_id)
+      Utils::Validators.validate_id!(ad_id)
       ad = @ad_dao.search(ad_id)
       raise NotFoundError, "El anuncio no existe: #{ad_id}" unless ad
 

@@ -46,3 +46,6 @@ module API
     mount Routes::V1::API
   end
 end
+
+# Fail closed at boot when the signing secret is missing.
+Utils::JwtAuth.secret_key

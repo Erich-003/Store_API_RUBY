@@ -11,8 +11,16 @@ class TestUsers < TestRoute
     refute_nil body.dig('data', 'token')
   end
 
-  def test_public_registration_ignores_admin_role
-    body = register_user(roll: 'admin', phone: '555123457', email: 'role@gmail.com')
+  def test_public_registration_rejects_admin_role
+    register_user(roll: 'admin', phone: '555123457', email: 'role@gmail.com')
+    assert_equal 400, last_response.status
+    assert_equal 'VALIDATION_ERROR', last_response_json['code']
+    assert_nil database[:users].where(phone: '555123457').first
+  end
+
+  def test_public_registration_forces_user_role
+    body = register_user(phone: '555123459', email: 'plain@gmail.com')
+    assert_equal 201, last_response.status
     assert_equal 'user', body.dig('data', 'roll')
   end
 
@@ -43,13 +51,21 @@ class TestUsers < TestRoute
     assert_equal 409, last_response.status
   end
 
-  def test_delete_user
+  def test_non_admin_cannot_delete_user
     body = register_user
     token = body.dig('data', 'token')
     user_id = body.dig('data', 'user_id')
     delete '/api/v1/users', { user_id: user_id }.to_json, json_headers(token)
+    assert_equal 403, last_response.status
+    refute_nil database[:users].where(user_id: user_id).first
+  end
+
+  def test_admin_can_delete_user
+    user_id = register_user.dig('data', 'user_id')
+    delete '/api/v1/users', { user_id: user_id }.to_json, json_headers(admin_token)
     assert_equal 200, last_response.status
     assert_equal 'success', last_response_json['status']
+    assert_nil database[:users].where(user_id: user_id).first
   end
 
   def test_deactivate_and_activate_user

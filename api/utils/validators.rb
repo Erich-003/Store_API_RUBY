@@ -10,6 +10,8 @@ module Utils
     EMAIL_FORMAT = /\A[\w+\-.]+@[a-z\d\-]+(\.[a-z\d\-]+)*\.[a-z]+\z/i
     PASSWORD_FORMAT_MIN = 4
     PASSWORD_MAX_BYTES = 72
+    MAX_PRICE = 99_999_999.99
+    MAX_PER_PAGE = 100
 
     # User registration schema
     UserRegistration = Dry::Schema.Params do
@@ -17,7 +19,6 @@ module Utils
       required(:phone).filled(:string, format?: PHONE_FORMAT)
       required(:email).filled(:string, format?: EMAIL_FORMAT)
       required(:password).filled(:string, min_size?: PASSWORD_FORMAT_MIN, max_size?: PASSWORD_MAX_BYTES)
-      optional(:roll).maybe(:string, included_in?: %w[user admin])
     end
 
     # User login schema
@@ -37,7 +38,7 @@ module Utils
     # Ad creation schema
     AdCreate = Dry::Schema.Params do
       required(:name).filled(:string, min_size?: 3, max_size?: 100)
-      required(:price).filled(:decimal, gt?: 0)
+      required(:price).filled(:decimal, gt?: 0, lteq?: MAX_PRICE)
       required(:description).filled(:string, min_size?: 10, max_size?: 5000)
       required(:status).filled(:string, included_in?: %w[Se\ vende Se\ alquila Vendido Alquilado Reservado])
       required(:user_id).filled(:integer, gt?: 0)
@@ -50,13 +51,13 @@ module Utils
     AdFilters = Dry::Schema.Params do
       optional(:text).maybe(:string, max_size?: 100)
       optional(:status).maybe(:string, included_in?: %w[Se\ vende Se\ alquila Vendido Alquilado Reservado])
-      optional(:min_price).maybe(:decimal, gteq?: 0)
-      optional(:max_price).maybe(:decimal, gteq?: 0)
+      optional(:min_price).maybe(:decimal, gteq?: 0, lteq?: MAX_PRICE)
+      optional(:max_price).maybe(:decimal, gteq?: 0, lteq?: MAX_PRICE)
       optional(:category_id).maybe(:integer, gt?: 0)
       optional(:town_id).maybe(:integer, gt?: 0)
       optional(:user_id).maybe(:integer, gt?: 0)
       optional(:page).maybe(:integer, gt?: 0)
-      optional(:per_page).maybe(:integer, gt?: 0)
+      optional(:per_page).maybe(:integer, gt?: 0, lteq?: MAX_PER_PAGE)
     end
 
     # Ad update schema
@@ -64,7 +65,7 @@ module Utils
       required(:ad_id).filled(:integer, gt?: 0)
       optional(:images).maybe(:array).each(:string)
       required(:name).filled(:string, min_size?: 3, max_size?: 100)
-      required(:price).filled(:decimal, gt?: 0)
+      required(:price).filled(:decimal, gt?: 0, lteq?: MAX_PRICE)
       required(:description).filled(:string, min_size?: 10, max_size?: 5000)
       required(:status).filled(:string, included_in?: %w[Se\ vende Se\ alquila Vendido Alquilado Reservado])
       required(:category_id).filled(:integer, gt?: 0)
@@ -120,6 +121,11 @@ module Utils
         return if password.to_s.bytesize <= PASSWORD_MAX_BYTES
 
         raise ValidationError, "password: must be at most #{PASSWORD_MAX_BYTES} bytes"
+      end
+
+      def validate_id!(value)
+        validate!(IdParam, { id: value })
+        Integer(value)
       end
     end
 

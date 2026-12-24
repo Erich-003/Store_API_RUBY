@@ -52,12 +52,12 @@ module DAO
       model.eager(:category, :town, :pictures, :user).where(ad_id: ad_id).first
     end
 
-    def search_by_name(name)
+    def search_by_name(name, user_id = nil)
       pattern = "%#{model.dataset.escape_like(name.to_s)}%"
-      model.eager(:category, :town, :pictures, :user)
-           .where(Sequel.ilike(:name, pattern))
-           .order(Sequel.desc(:created_at))
-           .all
+      dataset = model.eager(:category, :town, :pictures, :user)
+                     .where(Sequel.ilike(:name, pattern))
+      dataset = dataset.where(user_id: user_id) if user_id
+      dataset.order(Sequel.desc(:created_at)).all
     end
 
     def update(ad_id, name, price, description, status, category_id, town_id)

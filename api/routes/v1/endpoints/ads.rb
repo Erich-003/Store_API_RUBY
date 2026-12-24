@@ -22,6 +22,7 @@ module Routes
             optional :images, type: Array[String], desc: 'Base64 encoded images'
           end
           post do
+            reject_privilege_fields!(:user_id, :roll, :role)
             business = Business::Ads.new
             ad_id = business.add(
               params[:name],
@@ -78,7 +79,7 @@ module Routes
           end
           get :search do
             business = Business::Ads.new
-            ads = business.search_by_name(params[:name])
+            ads = business.search_by_name(params[:name], admin? ? nil : current_user_id)
             {
               status: 'success',
               message: 'OK',
@@ -96,6 +97,7 @@ module Routes
           get ':id' do
             business = Business::Ads.new
             ad = business.search(params[:id])
+            require_owner_or_admin!(ad[:contact][:id])
             {
               status: 'success',
               message: 'OK',
@@ -118,12 +120,10 @@ module Routes
             requires :town_id, type: Integer, desc: 'Town ID', allow_blank: false
           end
           patch ':id' do
+            reject_privilege_fields!(:user_id, :roll, :role)
             business = Business::Ads.new
             ad = business.search(params[:id])
-
-            unless admin? || ad[:contact][:id] == current_user_id
-              error!({ status: 'fail', message: 'No autorizado', code: 'FORBIDDEN' }, 403)
-            end
+            require_owner_or_admin!(ad[:contact][:id])
 
             images = params.key?(:images) ? (params[:images] || []) : nil
             business.update(
@@ -153,10 +153,7 @@ module Routes
           delete ':id' do
             business = Business::Ads.new
             ad = business.search(params[:id])
-
-            unless admin? || ad[:contact][:id] == current_user_id
-              error!({ status: 'fail', message: 'No autorizado', code: 'FORBIDDEN' }, 403)
-            end
+            require_owner_or_admin!(ad[:contact][:id])
 
             business.delete(params[:id])
             {

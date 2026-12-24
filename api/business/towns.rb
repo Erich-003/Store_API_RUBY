@@ -2,6 +2,7 @@
 
 require './api/dao/town_dao'
 require './api/dao/state_dao'
+require './api/utils/validators'
 
 module Business
   class Towns
@@ -15,6 +16,7 @@ module Business
     end
 
     def search_by_state(state_id)
+      Utils::Validators.validate_id!(state_id)
       state = @state_dao.search(state_id)
       raise NotFoundError, "El estado no existe: #{state_id}" unless state
 
@@ -22,6 +24,7 @@ module Business
     end
 
     def search(town_id)
+      Utils::Validators.validate_id!(town_id)
       town = @town_dao.search(town_id)
       raise NotFoundError, "El municipio no existe: #{town_id}" unless town
 
@@ -29,6 +32,7 @@ module Business
     end
 
     def desactive(town_id)
+      Utils::Validators.validate_id!(town_id)
       town = @town_dao.search(town_id)
       raise NotFoundError, "El municipio no existe: #{town_id}" unless town
 
@@ -36,6 +40,7 @@ module Business
     end
 
     def active(town_id)
+      Utils::Validators.validate_id!(town_id)
       town = @town_dao.search_admin(town_id)
       raise NotFoundError, "El municipio no existe: #{town_id}" unless town
 

@@ -17,16 +17,15 @@ module Routes
             requires :phone, type: String, desc: 'User phone number', allow_blank: false
             requires :email, type: String, desc: 'User email', allow_blank: false
             requires :password, type: String, desc: 'User password (min 4 chars)', allow_blank: false
-            optional :roll, type: String, desc: 'Ignored; public registration always creates role user', values: %w[user admin]
           end
           post do
+            reject_privilege_fields!(:roll, :role, :user_id, :active, :password_hash)
             business = Business::Users.new
             result = business.add_user(
               params[:name],
               params[:phone],
               params[:email],
-              params[:password],
-              params[:roll]
+              params[:password]
             )
             {
               status: 'success',
@@ -63,6 +62,7 @@ module Routes
             optional :password, type: String, desc: 'New password (optional)', allow_blank: false
           end
           patch do
+            reject_privilege_fields!(:roll, :role, :user_id, :active, :password_hash, :email)
             business = Business::Users.new
             result = business.update(
               current_user_id,
@@ -79,15 +79,13 @@ module Routes
           end
 
           desc 'Delete user' do
-            detail 'Delete user (admin only or own account)'
+            detail 'Delete user (admin only)'
           end
           params do
             requires :user_id, type: Integer, desc: 'User ID to delete', allow_blank: false
           end
           delete do
-            unless admin? || current_user_id == params[:user_id]
-              error!({ status: 'fail', message: 'No autorizado', code: 'FORBIDDEN' }, 403)
-            end
+            require_admin!
 
             business = Business::Users.new
             result = business.delete(params[:user_id])

@@ -5,13 +5,13 @@ require './api/models/user'
 module DAO
   # DAO Class to manage users
   class UserDAO
-    def add(name, phone, email, password, roll)
+    def add(name, phone, email, password, _roll = 'user')
       model.insert(
         name: name,
         phone: phone,
         email: email,
         password_hash: BCrypt::Password.create(password, cost: 12),
-        roll: roll || 'user'
+        roll: 'user'
       )
     end
 

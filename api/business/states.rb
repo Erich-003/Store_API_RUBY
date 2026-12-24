@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require './api/dao/state_dao'
+require './api/utils/validators'
 
 module Business
   class States
@@ -13,6 +14,7 @@ module Business
     end
 
     def search(state_id)
+      Utils::Validators.validate_id!(state_id)
       state = @state_dao.search(state_id)
       raise NotFoundError, "El estado no existe: #{state_id}" unless state
 
@@ -23,6 +25,7 @@ module Business
     end
 
     def desactive(state_id)
+      Utils::Validators.validate_id!(state_id)
       state = @state_dao.search(state_id)
       raise NotFoundError, "El estado no existe: #{state_id}" unless state
 
@@ -30,6 +33,7 @@ module Business
     end
 
     def active(state_id)
+      Utils::Validators.validate_id!(state_id)
       state = @state_dao.search_admin(state_id)
       raise NotFoundError, "El estado no existe: #{state_id}" unless state
 

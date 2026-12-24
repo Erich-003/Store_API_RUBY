@@ -70,10 +70,10 @@ module Business
       fill_ad(ad).merge(contact: user, pictures: pictures, miniature: miniature(ad))
     end
 
-    def search_by_name(name)
+    def search_by_name(name, owner_id = nil)
       Utils::Validators.validate!(Utils::Validators::AdFilters, { text: name })
 
-      ads = @ad_dao.search_by_name(name)
+      ads = @ad_dao.search_by_name(name, owner_id)
       raise NotFoundError, "No se encontraron anuncios con ese nombre" if ads.empty?
 
       ads.map { |ad| fill_ad(ad).merge(miniature: miniature(ad)) }

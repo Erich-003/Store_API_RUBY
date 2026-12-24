@@ -15,16 +15,15 @@ module Business
       @picture_dao = picture_dao
     end
 
-    def add_user(name, phone, email, password, roll = 'user')
-      # Force 'user' role for public registration; admin role creation is restricted
+    def add_user(name, phone, email, password, _roll = 'user')
+      # Public registration always creates role user. Callers cannot choose admin.
       actual_roll = 'user'
 
       Utils::Validators.validate!(Utils::Validators::UserRegistration, {
         name: name,
         phone: phone,
         email: email,
-        password: password,
-        roll: actual_roll
+        password: password
       })
 
       user_id = @user_dao.add(name, phone, email, password, actual_roll)
@@ -57,6 +56,7 @@ module Business
     end
 
     def update(user_id, name, phone, password = nil)
+      Utils::Validators.validate_id!(user_id)
       payload = {
         user_id: user_id,
         name: name,
@@ -80,6 +80,7 @@ module Business
     end
 
     def delete(user_id)
+      Utils::Validators.validate_id!(user_id)
       user = @user_dao.search_admin(user_id)
       raise NotFoundError, "El usuario no existe: #{user_id}" unless user
 
@@ -93,6 +94,7 @@ module Business
     end
 
     def desactive(user_id)
+      Utils::Validators.validate_id!(user_id)
       user = @user_dao.search(user_id)
       raise NotFoundError, "El usuario no existe: #{user_id}" unless user
 
@@ -101,6 +103,7 @@ module Business
     end
 
     def active(user_id)
+      Utils::Validators.validate_id!(user_id)
       user = @user_dao.search_admin(user_id)
       raise NotFoundError, "El usuario no existe: #{user_id}" unless user
 

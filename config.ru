@@ -9,13 +9,19 @@ require 'rack/cors'
 require 'rack/attack'
 
 # CORS Configuration - Restrict to specific origins
-allowed_origins = ENV['CORS_ORIGINS']&.split(',')&.map(&:strip) || [
-  'http://localhost:3000',
-  'http://localhost:8080',
-  'http://localhost:5173',
-  'http://127.0.0.1:3000',
-  'http://127.0.0.1:5173'
-]
+configured_origins = ENV['CORS_ORIGINS'].to_s.split(',').map(&:strip).reject(&:empty?)
+allowed_origins = if ENV.key?('CORS_ORIGINS')
+                    configured_origins
+                  else
+                    [
+                      'http://localhost:3000',
+                      'http://localhost:8080',
+                      'http://localhost:5173',
+                      'http://127.0.0.1:3000',
+                      'http://127.0.0.1:5173'
+                    ]
+                  end
+allowed_origins.reject! { |origin| origin == '*' }
 
 use Rack::Cors do
   allow do
