@@ -1,9 +1,15 @@
 # frozen_string_literal: true
 
+require './api/tasks/seeder'
+
 Sequel.seed(:development, :test) do
     def run
       db = Services[:database]
       return if db[:towns].count.positive?
+
+      # The provinces seed file may already be marked applied from an earlier
+      # run that skipped inserts. Restore any missing province codes first.
+      Seeder.ensure_provinces!
 
       # Town rows use the historical province position (1 = code 21, ...).
       # Resolve that position to the state_id actually stored in this database.
