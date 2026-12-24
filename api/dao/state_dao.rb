@@ -3,14 +3,10 @@
 require './api/models/state'
 
 module DAO
-  # DAO Class to manage tracks
+  # DAO Class to manage states
   class StateDAO
-    include Singleton
-
     def add(name)
-        model.insert(  
-          name: name
-        )
+      model.insert(name: name)
     end
 
     def search(state_id)
@@ -24,6 +20,7 @@ module DAO
     def inactive(state_id)
       model.where(state_id: state_id, active: true).update(active: false)
     end
+
     def active(state_id)
       model.where(state_id: state_id, active: false).update(active: true)
     end

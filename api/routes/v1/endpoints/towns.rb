@@ -5,10 +5,8 @@ require './api/business/towns'
 module Routes
   module V1
     module Endpoints
-      # Endpoints related to charges operations
       class Towns < Grape::API
         resource :towns do
-
           desc 'show all towns' do
             detail 'show all towns'
           end
@@ -17,7 +15,7 @@ module Routes
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Towns.instance.show_all_towns
+              data: Business::Towns.new.show_all_towns
             }
           end
 
@@ -25,16 +23,14 @@ module Routes
             detail 'search by state'
           end
           params do
-            requires :state_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :state_id, type: Integer, allow_blank: false
           end
           get :state do
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Towns.instance.search_by_state(params[:state_id])
+              data: Business::Towns.new.search_by_state(params[:state_id])
             }
           end
 
@@ -42,50 +38,46 @@ module Routes
             detail 'search town'
           end
           params do
-            requires :town_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :town_id, type: Integer, allow_blank: false
           end
           get :town do
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Towns.instance.search(params[:town_id])
+              data: Business::Towns.new.search(params[:town_id])
             }
           end
 
           desc 'desactive town' do
-            detail 'desactive town'
+            detail 'desactive town (admin only)'
           end
           params do
-            requires :town_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :town_id, type: Integer, allow_blank: false
           end
           patch :desactive do
+            require_admin!
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Towns.instance.desactive(params[:town_id])
+              data: Business::Towns.new.desactive(params[:town_id])
             }
           end
 
           desc 'active town' do
-            detail 'active town'
+            detail 'active town (admin only)'
           end
           params do
-            requires :town_id,
-                     type: Integer,
-                     allow_blank: false
+            requires :town_id, type: Integer, allow_blank: false
           end
           patch :active do
+            require_admin!
             {
               status: 'success',
               message: 'OK',
               code: 'OK',
-              data: Business::Towns.instance.active(params[:town_id])
+              data: Business::Towns.new.active(params[:town_id])
             }
           end
         end

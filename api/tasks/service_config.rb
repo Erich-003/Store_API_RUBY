@@ -5,7 +5,8 @@ require 'dry-auto_inject'
 require './api/utils/config'
 
 require 'dotenv'
-Dotenv.overload
+# Load .env without overriding variables already present in the process.
+Dotenv.load
 
 # Configuration container.
 class ServiceConfig

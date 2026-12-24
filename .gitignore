@@ -4,6 +4,7 @@
 .vscode
 .env
 /.bundle
+/vendor/bundle
 /.idea
 /.vscode
 /.yardoc

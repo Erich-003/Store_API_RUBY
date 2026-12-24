@@ -1,13 +1,11 @@
 # frozen_string_literal: true
 
+# pictures.ad_id and its foreign key are created in 006. This migration is kept
+# so existing schema_info versions stay sequential, but it is a no-op.
 Sequel.migration do
-    transaction
-  
-    up do
-      extension :pg_triggers
-  
-      alter_table :pictures do
-        add_foreign_key :ad_id, :ads
-      end
-    end
+  up do
   end
+
+  down do
+  end
+end

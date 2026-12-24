@@ -1,40 +1,45 @@
 # frozen_string_literal: true
 
 require './api/dao/state_dao'
+require './api/utils/validators'
 
 module Business
   class States
-    include Singleton
+    def initialize(state_dao = DAO::StateDAO.new)
+      @state_dao = state_dao
+    end
 
     def show_all_states
-      todos = DAO::StateDAO.instance.show_all_states
-      todos.map do |state|
-        state.to_hash
-      end
+      @state_dao.show_all_states.map(&:to_hash)
     end
 
     def search(state_id)
-        state = DAO::StateDAO.instance.search(state_id)
-        raise "La categoria no existe: #{state_id}" unless state
-  
-        {
-          id: state.state_id,
-          name: state.name
-        }
+      Utils::Validators.validate_id!(state_id)
+      state = @state_dao.search(state_id)
+      raise NotFoundError, "El estado no existe: #{state_id}" unless state
+
+      {
+        id: state.state_id,
+        name: state.name
+      }
     end
 
     def desactive(state_id)
-      state = DAO::StateDAO.instance.search(state_id)
-      raise "El usuario no existe: #{state_id}" unless state
+      Utils::Validators.validate_id!(state_id)
+      state = @state_dao.search(state_id)
+      raise NotFoundError, "El estado no existe: #{state_id}" unless state
 
-      DAO::StateDAO.instance.inactive(state_id)
+      @state_dao.inactive(state_id)
     end
 
     def active(state_id)
-      state = DAO::StateDAO.instance.search_admin(state_id)
-      raise "El usuario no existe: #{state_id}" unless state
+      Utils::Validators.validate_id!(state_id)
+      state = @state_dao.search_admin(state_id)
+      raise NotFoundError, "El estado no existe: #{state_id}" unless state
 
-      DAO::StateDAO.instance.active(state_id)
+      @state_dao.active(state_id)
     end
+
+    class NotFoundError < StandardError; end
   end
 end
