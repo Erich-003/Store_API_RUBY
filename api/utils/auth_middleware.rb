@@ -101,6 +101,13 @@ module Utils
             return true if path == '/api/v1/ads/search'
             return true if path == '/api/v1/pictures'
             return true if path.match?(%r{\A/api/v1/ads/\d+\z})
+            return true if path == '/api/v1/categories'
+            return true if path == '/api/v1/categories/show_all'
+            return true if path == '/api/v1/categories/sub'
+            return true if path == '/api/v1/states'
+            return true if path == '/api/v1/states/id'
+            return true if path == '/api/v1/towns/state'
+            return true if path == '/api/v1/towns/town'
 
             false
           end

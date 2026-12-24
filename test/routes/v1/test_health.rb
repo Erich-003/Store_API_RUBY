@@ -10,7 +10,7 @@ class TestHealth < TestRoute
   end
 
   def test_protected_route_requires_token
-    get '/api/v1/states'
+    get '/api/v1/towns'
     assert_equal 401, last_response.status
   end
 end

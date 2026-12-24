@@ -14,14 +14,14 @@ class TestSecurity < TestRoute
   end
 
   def test_raw_token_without_bearer_is_rejected
-    get '/api/v1/states', {}, 'HTTP_AUTHORIZATION' => @owner_token
+    get '/api/v1/towns', {}, 'HTTP_AUTHORIZATION' => @owner_token
     assert_equal 401, last_response.status
     refute_includes last_response.body, @owner_token
   end
 
   def test_invalid_token_is_not_echoed
     bad = 'not-a-real-token-value'
-    get '/api/v1/states', {}, 'HTTP_AUTHORIZATION' => "Bearer #{bad}"
+    get '/api/v1/towns', {}, 'HTTP_AUTHORIZATION' => "Bearer #{bad}"
     assert_equal 401, last_response.status
     refute_includes last_response.body, bad
     refute_includes last_response.body, 'backtrace'
@@ -31,7 +31,7 @@ class TestSecurity < TestRoute
     patch '/api/v1/users/deactivate', { user_id: @owner_id }.to_json, json_headers(admin_token)
     assert_equal 200, last_response.status
 
-    get '/api/v1/states', {}, json_headers(@owner_token)
+    get '/api/v1/towns', {}, json_headers(@owner_token)
     assert_equal 401, last_response.status
   end
 

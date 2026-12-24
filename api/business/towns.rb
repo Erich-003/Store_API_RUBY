@@ -28,6 +28,9 @@ module Business
       town = @town_dao.search(town_id)
       raise NotFoundError, "El municipio no existe: #{town_id}" unless town
 
+      state = @state_dao.search(town.state_id)
+      raise NotFoundError, "El municipio no existe: #{town_id}" unless state
+
       town.to_hash
     end
 

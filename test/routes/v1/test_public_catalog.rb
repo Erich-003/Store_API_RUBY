@@ -54,6 +54,96 @@ class TestPublicCatalog < TestRoute
     assert_equal picture_id, last_response_json.dig('data', 'picture_id')
   end
 
+  def test_anonymous_can_read_active_filter_lists
+    get '/api/v1/categories/show_all'
+    assert_equal 200, last_response.status
+    refute_empty last_response_json['data']
+    assert last_response_json['data'].all? { |category| category['active'] }
+
+    get '/api/v1/categories', { category_id: @category_id }
+    assert_equal 200, last_response.status
+    assert_equal @category_id, last_response_json.dig('data', 'category_id')
+
+    get '/api/v1/categories/sub', { category_id: @category_id }
+    assert_equal 200, last_response.status
+
+    get '/api/v1/states'
+    assert_equal 200, last_response.status
+    refute_empty last_response_json['data']
+
+    get '/api/v1/states/id', { state_id: @state_id }
+    assert_equal 200, last_response.status
+    assert_equal @state_id, last_response_json.dig('data', 'id')
+
+    get '/api/v1/towns/state', { state_id: @state_id }
+    assert_equal 200, last_response.status
+    refute_empty last_response_json['data']
+
+    get '/api/v1/towns/town', { town_id: @town_id }
+    assert_equal 200, last_response.status
+    assert_equal @town_id, last_response_json.dig('data', 'town_id')
+  end
+
+  def test_anonymous_filter_reads_hide_inactive_records
+    admin = admin_token
+
+    patch '/api/v1/categories/desactive', { category_id: @category_id }.to_json, json_headers(admin)
+    get '/api/v1/categories/show_all'
+    ids = last_response_json['data'].map { |category| category['category_id'] }
+    refute_includes ids, @category_id
+    get '/api/v1/categories', { category_id: @category_id }
+    assert_equal 404, last_response.status
+    get '/api/v1/categories/sub', { category_id: @category_id }
+    assert_equal 404, last_response.status
+
+    patch '/api/v1/towns/desactive', { town_id: @town_id }.to_json, json_headers(admin)
+    get '/api/v1/towns/town', { town_id: @town_id }
+    assert_equal 404, last_response.status
+    get '/api/v1/towns/state', { state_id: @state_id }
+    town_ids = last_response_json['data'].map { |town| town['town_id'] }
+    refute_includes town_ids, @town_id
+
+    patch '/api/v1/states/desactive', { state_id: @state_id }.to_json, json_headers(admin)
+    get '/api/v1/states'
+    state_ids = last_response_json['data'].map { |state| state['state_id'] || state['id'] }
+    refute_includes state_ids, @state_id
+    get '/api/v1/states/id', { state_id: @state_id }
+    assert_equal 404, last_response.status
+    get '/api/v1/towns/state', { state_id: @state_id }
+    assert_equal 404, last_response.status
+    get '/api/v1/towns/town', { town_id: @town_id }
+    assert_equal 404, last_response.status
+  end
+
+  def test_anonymous_filter_writes_are_rejected
+    post '/api/v1/categories', { name: 'anon', parent_id: 0 }.to_json, json_headers
+    assert_equal 401, last_response.status
+
+    patch '/api/v1/categories/desactive', { category_id: @category_id }.to_json, json_headers
+    assert_equal 401, last_response.status
+
+    patch '/api/v1/categories/active', { category_id: @category_id }.to_json, json_headers
+    assert_equal 401, last_response.status
+
+    delete '/api/v1/categories', { category_id: @category_id }.to_json, json_headers
+    assert_equal 401, last_response.status
+
+    patch '/api/v1/states/desactive', { state_id: @state_id }.to_json, json_headers
+    assert_equal 401, last_response.status
+
+    patch '/api/v1/states/active', { state_id: @state_id }.to_json, json_headers
+    assert_equal 401, last_response.status
+
+    patch '/api/v1/towns/desactive', { town_id: @town_id }.to_json, json_headers
+    assert_equal 401, last_response.status
+
+    patch '/api/v1/towns/active', { town_id: @town_id }.to_json, json_headers
+    assert_equal 401, last_response.status
+
+    get '/api/v1/categories', { category_id: @category_id }
+    assert_equal 200, last_response.status
+  end
+
   def test_anonymous_writes_are_rejected
     ad_id = create_owner_ad
 
