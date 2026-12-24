@@ -59,10 +59,9 @@ module Routes
           get do
             filters = params.dup
             filters.delete(:user_id) unless admin?
-            filters[:user_id] = current_user_id unless admin?
 
             business = Business::Ads.new
-            ads = business.show(filters)
+            ads = business.show(filters, catalog_only: !admin?)
             {
               status: 'success',
               message: 'OK',
@@ -79,7 +78,7 @@ module Routes
           end
           get :search do
             business = Business::Ads.new
-            ads = business.search_by_name(params[:name], admin? ? nil : current_user_id)
+            ads = business.search_by_name(params[:name], nil, catalog_only: !admin?)
             {
               status: 'success',
               message: 'OK',
@@ -96,8 +95,12 @@ module Routes
           end
           get ':id' do
             business = Business::Ads.new
-            ad = business.search(params[:id])
-            require_owner_or_admin!(ad[:contact][:id])
+            ad = business.search(
+              params[:id],
+              catalog_only: true,
+              viewer_id: current_user_id,
+              viewer_admin: admin?
+            )
             {
               status: 'success',
               message: 'OK',

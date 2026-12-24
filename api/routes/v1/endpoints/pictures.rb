@@ -44,12 +44,9 @@ module Routes
           get do
             business = Business::Pictures.new
             if params[:picture_id]
-              ad = business.ad_for_picture(params[:picture_id])
-              authorize_ad_owner!(ad)
-              data = business.search(params[:picture_id])
+              data = business.search(params[:picture_id], viewer_id: current_user_id, viewer_admin: admin?)
             elsif params[:ad_id]
-              authorize_ad_owner!(business.ad_by_id(params[:ad_id]))
-              data = business.search_by_ad(params[:ad_id])
+              data = business.search_by_ad(params[:ad_id], viewer_id: current_user_id, viewer_admin: admin?)
             else
               error!({ status: 'fail', message: 'picture_id o ad_id es requerido', code: 'VALIDATION_ERROR' }, 400)
             end

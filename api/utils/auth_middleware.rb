@@ -13,22 +13,12 @@ module Utils
           path = request.path
           method = request.request_method
 
-          next if public_route?(method, path)
-
-          token = Utils::JwtAuth.extract_token(authorization_header)
-          raise Utils::Error::MissingToken, 'Authorization header required' unless token
-
-          payload = Utils::JwtAuth.decode(token)
-          user_id = payload['user_id']
-          raise Utils::Error::InvalidToken, 'Invalid token' unless user_id
-
-          @current_user = Business::Users.new.find_by_id(user_id)
-          raise Utils::Error::InvalidToken, 'Invalid token' unless @current_user
-
-          # A deactivated account must not keep using a token issued earlier.
-          unless @current_user.active
-            raise Utils::Error::InvalidToken, 'Cuenta desactivada'
+          if public_route?(method, path)
+            authenticate_optional!
+            next
           end
+
+          authenticate_required!
         end
 
         # Helper to access current user
@@ -101,8 +91,66 @@ module Utils
             return true if method == 'GET' && path.start_with?('/api/v1/swagger_doc')
             return true if method == 'POST' && path == '/api/v1/users/login'
             return true if method == 'POST' && path == '/api/v1/users'
+            return true if method == 'GET' && catalog_read?(path)
 
             false
+          end
+
+          def catalog_read?(path)
+            return true if path == '/api/v1/ads'
+            return true if path == '/api/v1/ads/search'
+            return true if path == '/api/v1/pictures'
+            return true if path.match?(%r{\A/api/v1/ads/\d+\z})
+
+            false
+          end
+
+          def authenticate_required!
+            token = Utils::JwtAuth.extract_token(authorization_header)
+            raise Utils::Error::MissingToken, 'Authorization header required' unless token
+
+            @current_user = user_from_token!(token)
+          end
+
+          # Public catalog reads stay available without a token. A bad or inactive
+          # token is ignored there so viewing does not require a login.
+          def authenticate_optional!
+            token = Utils::JwtAuth.extract_token(authorization_header)
+            return unless token
+
+            @current_user = user_from_token(token)
+          end
+
+          def user_from_token!(token)
+            user = user_from_token(token)
+            raise Utils::Error::InvalidToken, 'Invalid token' unless user
+
+            user
+          end
+
+          def user_from_token(token)
+            payload = Utils::JwtAuth.decode(token)
+            user_id = payload['user_id']
+            return nil unless user_id
+
+            user = Business::Users.new.find_by_id(user_id)
+            return nil unless user
+
+            unless user.active
+              raise Utils::Error::InvalidToken, 'Cuenta desactivada' unless public_catalog_request?
+
+              return nil
+            end
+
+            user
+          rescue Utils::Error::InvalidToken, Utils::Error::TokenExpired
+            raise unless public_catalog_request?
+
+            nil
+          end
+
+          def public_catalog_request?
+            public_route?(request.request_method, request.path)
           end
         end
       end

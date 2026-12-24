@@ -41,10 +41,10 @@ module Business
       end
     end
 
-    def show(filters = {})
+    def show(filters = {}, catalog_only: true)
       validated_filters = Utils::Validators.validate!(Utils::Validators::AdFilters, filters)
 
-      ads = @ad_dao.show_all_ads(validated_filters, validated_filters[:text])
+      ads = @ad_dao.show_all_ads(validated_filters, validated_filters[:text], catalog_only: catalog_only)
 
       ads.map do |ad|
         next unless ad.user_id
@@ -52,14 +52,18 @@ module Business
       end.compact
     end
 
-    def search(ad_id)
+    def search(ad_id, catalog_only: false, viewer_id: nil, viewer_admin: false)
       Utils::Validators.validate!(Utils::Validators::IdParam, { id: ad_id })
 
       ad = @ad_dao.search_with_relations(ad_id)
       raise NotFoundError, "El anuncio no existe: #{ad_id}" unless ad
+      if catalog_only && !visible_to_viewer?(ad, viewer_id, viewer_admin)
+        raise NotFoundError, "El anuncio no existe: #{ad_id}"
+      end
 
       pictures = ad.pictures.map { |p| { picture_id: p.picture_id, base64: p.base64 } }
 
+      # Public contact already shown with the ad. Account secrets stay out.
       user = {
         id: ad.user_id,
         name: ad.user.name,
@@ -70,13 +74,24 @@ module Business
       fill_ad(ad).merge(contact: user, pictures: pictures, miniature: miniature(ad))
     end
 
-    def search_by_name(name, owner_id = nil)
+    def search_by_name(name, owner_id = nil, catalog_only: true)
       Utils::Validators.validate!(Utils::Validators::AdFilters, { text: name })
 
-      ads = @ad_dao.search_by_name(name, owner_id)
+      ads = @ad_dao.search_by_name(name, owner_id, catalog_only: catalog_only)
       raise NotFoundError, "No se encontraron anuncios con ese nombre" if ads.empty?
 
       ads.map { |ad| fill_ad(ad).merge(miniature: miniature(ad)) }
+    end
+
+    def catalog_visible_ad?(ad)
+      @ad_dao.catalog_visible?(ad)
+    end
+
+    def visible_to_viewer?(ad, viewer_id, viewer_admin)
+      return true if viewer_admin
+      return true if viewer_id && ad.user_id.to_i == viewer_id.to_i
+
+      catalog_visible_ad?(ad)
     end
 
     def update(ad_id, name, price, description, status, category_id, town_id, images = nil)

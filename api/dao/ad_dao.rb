@@ -17,8 +17,9 @@ module DAO
       )
     end
 
-    def show_all_ads(options, text)
+    def show_all_ads(options, text, catalog_only: false)
       dataset = model.eager(:category, :town, :pictures, user: :ads)
+      dataset = apply_catalog_visibility(dataset) if catalog_only
 
       if text && !text.to_s.empty?
         pattern = "%#{dataset.escape_like(text.to_s)}%"
@@ -52,12 +53,24 @@ module DAO
       model.eager(:category, :town, :pictures, :user).where(ad_id: ad_id).first
     end
 
-    def search_by_name(name, user_id = nil)
+    def search_by_name(name, user_id = nil, catalog_only: false)
       pattern = "%#{model.dataset.escape_like(name.to_s)}%"
       dataset = model.eager(:category, :town, :pictures, :user)
                      .where(Sequel.ilike(:name, pattern))
       dataset = dataset.where(user_id: user_id) if user_id
+      dataset = apply_catalog_visibility(dataset) if catalog_only
       dataset.order(Sequel.desc(:created_at)).all
+    end
+
+    def catalog_visible?(ad)
+      return false unless ad
+
+      user = ad.user
+      category = ad.category
+      town = ad.town
+      return false unless user&.active && category&.active && town&.active
+
+      town.state&.active ? true : false
     end
 
     def update(ad_id, name, price, description, status, category_id, town_id)
@@ -84,6 +97,18 @@ module DAO
     end
 
     private
+
+    def apply_catalog_visibility(dataset)
+      active_users = db[:users].where(active: true).select(:user_id)
+      active_categories = db[:categories].where(active: true).select(:category_id)
+      active_states = db[:states].where(active: true).select(:state_id)
+      active_towns = db[:towns].where(active: true, state_id: active_states).select(:town_id)
+
+      dataset
+        .where(Sequel[:ads][:user_id] => active_users)
+        .where(Sequel[:ads][:category_id] => active_categories)
+        .where(Sequel[:ads][:town_id] => active_towns)
+    end
 
     def model
       Models::Ad

@@ -63,18 +63,22 @@ class TestSecurity < TestRoute
     refute last_response.body.include?('password_hash')
   end
 
-  def test_user_cannot_read_another_users_ad_or_contact
+  def test_user_can_read_another_users_ad_and_public_contact
     ad_id = create_owner_ad
     get "/api/v1/ads/#{ad_id}", {}, json_headers(@other_token)
-    assert_equal 403, last_response.status
-    refute_includes last_response.body, 'johnsmith@gmail.com'
-    refute_includes last_response.body, '555123456'
+    assert_equal 200, last_response.status
+    assert_equal ad_id, last_response_json.dig('data', 'id')
+    assert_equal 'johnsmith@gmail.com', last_response_json.dig('data', 'contact', 'email')
+    refute_includes last_response.body, 'password_hash'
+    refute_includes last_response.body, @owner_token
   end
 
-  def test_user_cannot_find_another_users_ad_by_search
+  def test_user_can_find_another_users_ad_by_search
     create_owner_ad(name: 'secreto unico')
     get '/api/v1/ads/search', { name: 'secreto' }, json_headers(@other_token)
-    assert_equal 404, last_response.status
+    assert_equal 200, last_response.status
+    names = last_response_json['data'].map { |ad| ad['name'] }
+    assert_includes names, 'secreto unico'
   end
 
   def test_admin_can_read_another_users_ad
@@ -90,16 +94,16 @@ class TestSecurity < TestRoute
     assert_equal 0, database[:ads].where(name: 'laptop usada').count
   end
 
-  def test_other_user_cannot_read_or_update_picture
+  def test_other_user_can_read_but_cannot_update_picture
     ad_id = create_owner_ad
     post '/api/v1/pictures', { base64: TEST_PNG_BASE64, ad_id: ad_id }.to_json, json_headers(@owner_token)
     picture_id = last_response_json['data']
 
     get '/api/v1/pictures', { picture_id: picture_id }, json_headers(@other_token)
-    assert_equal 403, last_response.status
+    assert_equal 200, last_response.status
 
     get '/api/v1/pictures', { ad_id: ad_id }, json_headers(@other_token)
-    assert_equal 403, last_response.status
+    assert_equal 200, last_response.status
 
     patch '/api/v1/pictures', { picture_id: picture_id, base64: TEST_PNG_BASE64 }.to_json, json_headers(@other_token)
     assert_equal 403, last_response.status
